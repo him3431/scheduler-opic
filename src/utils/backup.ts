@@ -1,10 +1,22 @@
 import { db } from '../db/database';
 import { getSessionsLatest } from '../db/sessionRepository';
-import type { PracticeSession } from '../types/opic';
+import {
+  EXAM_PLAN_STORAGE_KEY,
+  MEMORIZED_PATTERNS_STORAGE_KEY,
+  MEMORIZED_WORDS_STORAGE_KEY,
+  loadExamPlanFromStorage,
+  saveExamPlanToStorage,
+} from '../hooks/useExamPlan';
+import type {
+  ExamPlanSettings,
+  PracticeSession,
+  QuestionType,
+} from '../types/opic';
 
 export interface ExportedPracticeSession {
   questionId: string;
   topicId: string;
+  questionType?: QuestionType;
   createdAt: number;
   durationSec: number;
   targetPhrasalVerbs: string[];
@@ -12,28 +24,61 @@ export interface ExportedPracticeSession {
   mimeType: string;
   selfCheckPassed: boolean;
   memo: string;
+  transcript?: string;
+  maxSilenceSec?: number;
+  blindListening?: boolean;
 }
 
 export interface PracticeBackupPayload {
-  version: 1;
+  version: 2;
   app: 'opic-al-trainer';
   exportedAt: string;
+  examPlan: ExamPlanSettings;
+  memorizedWordIds: string[];
+  memorizedPatternIds: string[];
   sessions: ExportedPracticeSession[];
 }
 
 export interface ImportBackupResult {
   importedCount: number;
   skippedCount: number;
+  restoredExamPlan: boolean;
 }
 
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');
 }
 
+function readStoredIds(key: string): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return isStringArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function mergeStoredIds(key: string, incoming: unknown): void {
+  if (typeof window === 'undefined' || !isStringArray(incoming)) return;
+  try {
+    const current = new Set(readStoredIds(key));
+    for (const id of incoming) {
+      current.add(id);
+    }
+    window.localStorage.setItem(key, JSON.stringify(Array.from(current)));
+  } catch {
+    // 저장 공간 제한 시 무시
+  }
+}
+
 function toExportedSession(session: PracticeSession): ExportedPracticeSession {
   return {
     questionId: session.questionId,
     topicId: session.topicId,
+    questionType: session.questionType,
     createdAt: session.createdAt,
     durationSec: session.durationSec,
     targetPhrasalVerbs: [...session.targetPhrasalVerbs],
@@ -41,6 +86,9 @@ function toExportedSession(session: PracticeSession): ExportedPracticeSession {
     mimeType: session.mimeType || 'audio/webm',
     selfCheckPassed: Boolean(session.selfCheckPassed),
     memo: session.memo ?? '',
+    transcript: session.transcript,
+    maxSilenceSec: session.maxSilenceSec,
+    blindListening: session.blindListening,
   };
 }
 
@@ -53,14 +101,17 @@ function buildDedupeKey(session: {
 }
 
 /**
- * 오디오 Blob을 제외한 모든 학습 세션 메타데이터를 JSON 파일로 다운로드합니다.
+ * 오디오 Blob을 제외한 시험 일정, 암기 기록, 모든 학습 세션 메타데이터를 JSON 파일로 다운로드합니다.
  */
 export async function exportSessionsToJson(): Promise<number> {
   const sessions = await getSessionsLatest();
   const payload: PracticeBackupPayload = {
-    version: 1,
+    version: 2,
     app: 'opic-al-trainer',
     exportedAt: new Date().toISOString(),
+    examPlan: loadExamPlanFromStorage(),
+    memorizedWordIds: readStoredIds(MEMORIZED_WORDS_STORAGE_KEY),
+    memorizedPatternIds: readStoredIds(MEMORIZED_PATTERNS_STORAGE_KEY),
     sessions: sessions.map(toExportedSession),
   };
 
@@ -71,12 +122,11 @@ export async function exportSessionsToJson(): Promise<number> {
   const dateStamp = new Date().toISOString().slice(0, 10);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = `opic-al-trainer-backup-${dateStamp}.json`;
+  anchor.download = `scheduler-opic-backup-${dateStamp}.json`;
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
 
-  // 브라우저가 다운로드를 시작할 수 있도록 다음 틱에 URL 해제
   window.setTimeout(() => {
     URL.revokeObjectURL(url);
   }, 1000);
@@ -85,7 +135,7 @@ export async function exportSessionsToJson(): Promise<number> {
 }
 
 /**
- * 백업 JSON 문자열을 검증하고 중복되지 않은 세션을 IndexedDB에 저장합니다.
+ * 백업 JSON 문자열(v1/v2 호환)을 검증하고 시험 일정·암기 목록·세션을 복원합니다.
  */
 export async function importSessionsFromJson(
   rawJson: string,
@@ -105,6 +155,21 @@ export async function importSessionsFromJson(
   if (!Array.isArray(record.sessions)) {
     throw new Error('백업 파일에 sessions 배열이 포함되어 있지 않습니다.');
   }
+
+  let restoredExamPlan = false;
+  if (
+    typeof window !== 'undefined' &&
+    typeof record.examPlan === 'object' &&
+    record.examPlan !== null
+  ) {
+    saveExamPlanToStorage(record.examPlan as ExamPlanSettings);
+    if (window.localStorage.getItem(EXAM_PLAN_STORAGE_KEY)) {
+      restoredExamPlan = true;
+    }
+  }
+
+  mergeStoredIds(MEMORIZED_WORDS_STORAGE_KEY, record.memorizedWordIds);
+  mergeStoredIds(MEMORIZED_PATTERNS_STORAGE_KEY, record.memorizedPatternIds);
 
   const existingSessions = await db.sessions.toArray();
   const existingKeys = new Set(existingSessions.map(buildDedupeKey));
@@ -145,6 +210,10 @@ export async function importSessionsFromJson(
     toInsert.push({
       questionId,
       topicId,
+      questionType:
+        typeof row.questionType === 'string'
+          ? (row.questionType as QuestionType)
+          : undefined,
       createdAt,
       durationSec,
       targetPhrasalVerbs: isStringArray(row.targetPhrasalVerbs)
@@ -156,6 +225,14 @@ export async function importSessionsFromJson(
       mimeType: typeof row.mimeType === 'string' ? row.mimeType : 'audio/webm',
       selfCheckPassed: Boolean(row.selfCheckPassed),
       memo: typeof row.memo === 'string' ? row.memo : '',
+      transcript:
+        typeof row.transcript === 'string' ? row.transcript : undefined,
+      maxSilenceSec:
+        typeof row.maxSilenceSec === 'number' ? row.maxSilenceSec : undefined,
+      blindListening:
+        typeof row.blindListening === 'boolean'
+          ? row.blindListening
+          : undefined,
     });
   }
 
@@ -166,5 +243,6 @@ export async function importSessionsFromJson(
   return {
     importedCount: toInsert.length,
     skippedCount,
+    restoredExamPlan,
   };
 }

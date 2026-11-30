@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   BookOpen,
+  CalendarCheck,
   GraduationCap,
   History,
   Mic,
@@ -10,9 +11,11 @@ import {
 import { FoundationsView } from './components/FoundationsView';
 import { HistoryView } from './components/HistoryView';
 import { PracticeStage } from './components/PracticeStage';
+import { RoadmapView } from './components/RoadmapView';
 import { VocabView } from './components/VocabView';
+import type { DailyMissionAction, PracticePreset } from './types/opic';
 
-type TabId = 'foundations' | 'practice' | 'vocab' | 'history';
+type TabId = 'roadmap' | 'practice' | 'foundations' | 'vocab' | 'history';
 type ThemeMode = 'dark' | 'light';
 
 const THEME_STORAGE_KEY = 'opic-al-trainer-theme';
@@ -20,13 +23,45 @@ const THEME_STORAGE_KEY = 'opic-al-trainer-theme';
 const NAV_TABS: {
   id: TabId;
   labelKo: string;
+  shortKo: string;
   labelEn: string;
   icon: typeof Mic;
 }[] = [
-  { id: 'foundations', labelKo: '단어·문장', labelEn: 'Core', icon: GraduationCap },
-  { id: 'practice', labelKo: '훈련하기', labelEn: 'Practice', icon: Mic },
-  { id: 'vocab', labelKo: '구동사·어휘', labelEn: 'Vocab', icon: BookOpen },
-  { id: 'history', labelKo: '녹음 기록', labelEn: 'History', icon: History },
+  {
+    id: 'roadmap',
+    labelKo: '홈 · 로드맵',
+    shortKo: '플랜',
+    labelEn: 'Plan',
+    icon: CalendarCheck,
+  },
+  {
+    id: 'practice',
+    labelKo: '훈련하기',
+    shortKo: '훈련',
+    labelEn: 'Practice',
+    icon: Mic,
+  },
+  {
+    id: 'foundations',
+    labelKo: '단어 · 패턴',
+    shortKo: '패턴·단어',
+    labelEn: 'Core',
+    icon: GraduationCap,
+  },
+  {
+    id: 'vocab',
+    labelKo: '구동사 · 어휘',
+    shortKo: '구동사',
+    labelEn: 'Vocab',
+    icon: BookOpen,
+  },
+  {
+    id: 'history',
+    labelKo: '녹음 기록',
+    shortKo: '기록',
+    labelEn: 'History',
+    icon: History,
+  },
 ];
 
 function getInitialTheme(): ThemeMode {
@@ -37,8 +72,14 @@ function getInitialTheme(): ThemeMode {
 }
 
 function App() {
-  const [activeTab, setActiveTab] = useState<TabId>('practice');
+  const [activeTab, setActiveTab] = useState<TabId>('roadmap');
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
+  const [practicePreset, setPracticePreset] = useState<PracticePreset | null>(
+    null,
+  );
+  const [foundationsSubTab, setFoundationsSubTab] = useState<
+    'words' | 'patterns'
+  >('words');
 
   useEffect(() => {
     const root = document.documentElement;
@@ -71,26 +112,48 @@ function App() {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
 
+  const handleNavigateAction = useCallback((action: DailyMissionAction) => {
+    if (action.type === 'practice') {
+      setPracticePreset({
+        id: `preset_${Date.now()}`,
+        ...action.preset,
+      });
+      setActiveTab('practice');
+    } else if (action.type === 'vocab') {
+      setActiveTab('vocab');
+    } else if (action.type === 'foundations') {
+      setFoundationsSubTab(action.subTab);
+      setActiveTab('foundations');
+    } else if (action.type === 'history') {
+      setActiveTab('history');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100">
-      {/* Top Header & Navigation */}
+      {/* Top Header (모바일 슬림 헤더 + 데스크톱 탭 바) */}
       <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/85 pt-[env(safe-area-inset-top)] backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-950/85">
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
-          <div className="flex h-16 items-center justify-between gap-4">
+          <div className="flex h-14 items-center justify-between gap-4 md:h-16">
             {/* Brand */}
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-sm font-bold text-white shadow-xs">
+            <button
+              type="button"
+              onClick={() => setActiveTab('roadmap')}
+              className="flex items-center gap-2.5 text-left"
+            >
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-600 text-xs font-extrabold text-white shadow-xs md:h-9 md:w-9 md:text-sm">
                 AL
               </div>
               <div>
-                <h1 className="text-base font-bold leading-tight tracking-tight text-slate-900 dark:text-white">
-                  OPIc AL Trainer
+                <h1 className="text-sm font-bold leading-tight tracking-tight text-slate-900 dark:text-white md:text-base">
+                  OPIc AL Scheduler
                 </h1>
                 <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                  Local-First Speaking Studio
+                  IM1 → AL 4-Step Trainer
                 </p>
               </div>
-            </div>
+            </button>
 
             {/* Desktop Tab Navigation */}
             <nav
@@ -106,7 +169,7 @@ function App() {
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-sm font-medium transition ${
+                    className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
                       isActive
                         ? 'bg-white text-indigo-600 shadow-xs dark:bg-slate-800 dark:text-indigo-300'
                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
@@ -114,7 +177,6 @@ function App() {
                   >
                     <Icon className="h-4 w-4" />
                     <span>{tab.labelKo}</span>
-                    <span className="text-xs opacity-65">({tab.labelEn})</span>
                   </button>
                 );
               })}
@@ -137,43 +199,61 @@ function App() {
               )}
             </button>
           </div>
-
-          {/* Mobile Tab Navigation */}
-          <nav
-            aria-label="모바일 주요 메뉴"
-            className="grid grid-cols-4 gap-1 pb-3 md:hidden"
-          >
-            {NAV_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`flex flex-col items-center justify-center gap-1 rounded-xl border py-2 text-xs font-medium transition ${
-                    isActive
-                      ? 'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800/80 dark:bg-indigo-950/60 dark:text-indigo-300'
-                      : 'border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400'
-                  }`}
-                >
-                  <Icon className="h-4 w-4" />
-                  <span>{tab.labelKo}</span>
-                </button>
-              );
-            })}
-          </nav>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="mx-auto max-w-5xl px-4 pt-6 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-8">
-        {activeTab === 'foundations' && <FoundationsView />}
-        {activeTab === 'practice' && <PracticeStage />}
+      {/* Main Content (모바일 하단 탭 바 여백 확보) */}
+      <main className="mx-auto max-w-5xl px-4 pt-5 pb-[calc(5.25rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-8 md:pb-12">
+        {activeTab === 'roadmap' && (
+          <RoadmapView onNavigateAction={handleNavigateAction} />
+        )}
+        {activeTab === 'practice' && <PracticeStage preset={practicePreset} />}
+        {activeTab === 'foundations' && (
+          <FoundationsView initialSubTab={foundationsSubTab} />
+        )}
         {activeTab === 'vocab' && <VocabView />}
         {activeTab === 'history' && <HistoryView />}
       </main>
+
+      {/* Mobile Bottom Fixed Navigation Bar (스마트폰 한 손 조작 최적화) */}
+      <nav
+        aria-label="모바일 하단 메뉴"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200/90 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md dark:border-slate-800/90 dark:bg-slate-950/95 md:hidden"
+      >
+        <div className="mx-auto grid max-w-lg grid-cols-5 px-1.5 py-1.5">
+          {NAV_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                aria-current={isActive ? 'page' : undefined}
+                className={`flex flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-semibold transition active:scale-[0.96] ${
+                  isActive
+                    ? 'text-indigo-600 dark:text-indigo-400'
+                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                }`}
+              >
+                <span
+                  className={`flex h-7 w-11 items-center justify-center rounded-full transition ${
+                    isActive
+                      ? 'bg-indigo-100/90 dark:bg-indigo-950/80'
+                      : 'bg-transparent'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                </span>
+                <span className="truncate">{tab.shortKo}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }

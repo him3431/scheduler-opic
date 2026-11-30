@@ -3,8 +3,10 @@ import {
   AlertCircle,
   Check,
   CheckCircle2,
+  Copy,
   Eye,
   EyeOff,
+  Headphones,
   Loader2,
   Mic,
   MicOff,
@@ -33,11 +35,19 @@ import {
 } from '../hooks/usePracticeTimer';
 import type {
   PhrasalVerb,
+  PracticePreset,
   Question,
+  QuestionCategoryGroup,
   QuestionType,
   RequiredTense,
   SkeletonSlotKey,
 } from '../types/opic';
+import { buildAiEvaluationPrompt } from '../utils/aiPromptBuilder';
+import { matchesCategoryGroup } from '../utils/roadmapEngine';
+
+export interface PracticeStageProps {
+  preset?: PracticePreset | null;
+}
 
 const QUESTION_TYPE_META: Record<
   QuestionType,
@@ -59,21 +69,32 @@ const QUESTION_TYPE_META: Record<
       'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300',
   },
   ROLEPLAY_ASK: {
-    labelKo: '롤플레이 · 질문',
+    labelKo: '롤플레이 · 11번 질문',
     badgeClass:
       'bg-violet-100 text-violet-800 dark:bg-violet-950/70 dark:text-violet-300',
   },
   ROLEPLAY_PROBLEM: {
-    labelKo: '롤플레이 · 문제해결',
+    labelKo: '롤플레이 · 12번 대안',
     badgeClass:
       'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300',
   },
   COMPARISON_ISSUE: {
-    labelKo: '비교 · 이슈',
+    labelKo: '비교 · 이슈 (14~15번)',
     badgeClass:
       'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300',
   },
 };
+
+const CATEGORY_GROUP_TABS: {
+  id: QuestionCategoryGroup;
+  labelKo: string;
+}[] = [
+  { id: 'ALL', labelKo: '전체 유형' },
+  { id: 'BASIC', labelKo: 'Step1 묘사·루틴' },
+  { id: 'PAST', labelKo: 'Step2 과거경험' },
+  { id: 'ROLEPLAY', labelKo: 'Step3 롤플레이' },
+  { id: 'COMPARISON', labelKo: 'Step3 비교·이슈' },
+];
 
 const TENSE_LABELS: Record<RequiredTense, string> = {
   PRESENT: '현재 시제 중심',
@@ -81,17 +102,21 @@ const TENSE_LABELS: Record<RequiredTense, string> = {
   MIXED: '시제 전환 주의',
 };
 
-const SKELETON_SLOTS: { key: SkeletonSlotKey; badge: string; titleKo: string }[] = [
-  { key: 'intro', badge: 'STEP 1', titleKo: '도입' },
-  { key: 'body', badge: 'STEP 2', titleKo: '본론' },
-  { key: 'conclusion', badge: 'STEP 3', titleKo: '결론' },
-];
+const SKELETON_SLOTS: { key: SkeletonSlotKey; badge: string; titleKo: string }[] =
+  [
+    { key: 'intro', badge: 'STEP 1', titleKo: '도입' },
+    { key: 'body', badge: 'STEP 2', titleKo: '본론' },
+    { key: 'conclusion', badge: 'STEP 3', titleKo: '결론' },
+  ];
 
 const PHRASAL_VERB_MAP = new Map<string, PhrasalVerb>(
   SEED_PHRASAL_VERBS.map((pv) => [pv.id, pv]),
 );
 
 const TOPIC_MAP = new Map(SEED_TOPICS.map((topic) => [topic.id, topic]));
+const QUESTION_MAP = new Map(SEED_QUESTIONS.map((q) => [q.id, q]));
+
+const MAX_EXAM_LISTENS = 2;
 
 function formatSeconds(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(totalSeconds));
@@ -109,11 +134,6 @@ function shuffleArray<T>(items: readonly T[]): T[] {
   return copy;
 }
 
-/**
- * 질문에 배정할 미션 구동사 2개를 선택합니다.
- * - preferRecommended=true: 질문의 주제 연관 구동사(recommendedPhrasalVerbIds)를 우선 배정하고 부족하면 랜덤 보충
- * - preferRecommended=false: 만능 구동사 10개 중 랜덤 2개 추출
- */
 function pickMissionPhrasalVerbs(
   question: Question,
   preferRecommended = true,
@@ -158,8 +178,16 @@ function pickRandomQuestion(
   return candidates[idx] ?? pool[0];
 }
 
-export function PracticeStage() {
+function toTargetSeconds(sec: number): PracticeTargetSeconds {
+  if (sec >= 90) return 90;
+  if (sec >= 75) return 75;
+  return 60;
+}
+
+export function PracticeStage({ preset = null }: PracticeStageProps) {
   const [selectedTopicId, setSelectedTopicId] = useState<string>('ALL');
+  const [selectedCategoryGroup, setSelectedCategoryGroup] =
+    useState<QuestionCategoryGroup>('ALL');
   const [currentQuestion, setCurrentQuestion] = useState<Question>(
     () => SEED_QUESTIONS[0],
   );
@@ -168,18 +196,25 @@ export function PracticeStage() {
   );
   const [showPatternHints, setShowPatternHints] = useState<boolean>(false);
 
+  // 실전 청취 모드 (질문 가리기 + TTS 최대 2회 재생)
+  const [blindListening, setBlindListening] = useState<boolean>(false);
+  const [listenCount, setListenCount] = useState<number>(0);
+  const [isSpeakingPrompt, setIsSpeakingPrompt] = useState<boolean>(false);
+  const [activeStepBanner, setActiveStepBanner] = useState<string | null>(null);
+
   // STT로 자동 감지된 항목을 사용자가 수동으로 해제한 경우를 추적
   const [dismissedDetectedIds, setDismissedDetectedIds] = useState<string[]>(
     [],
   );
 
-  // 녹음 후 1단계 Exit Gate 자가 점검 상태
+  // 녹음 후 자가 점검 및 복사 상태
   const [checkDuration, setCheckDuration] = useState<boolean>(false);
   const [checkPhrasalVerb, setCheckPhrasalVerb] = useState<boolean>(false);
   const [memo, setMemo] = useState<string>('');
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [savedSessionId, setSavedSessionId] = useState<number | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [promptCopied, setPromptCopied] = useState<boolean>(false);
 
   const recorder = useAudioRecorder();
   const timer = usePracticeTimer(60);
@@ -187,10 +222,30 @@ export function PracticeStage() {
     targetPhrasalVerbs: missionVerbs,
   });
 
+  const isTtsSupported =
+    typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+  const stopSpeech = useCallback(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsSpeakingPrompt(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      stopSpeech();
+    };
+  }, [stopSpeech]);
+
   const filteredQuestions = useMemo(() => {
-    if (selectedTopicId === 'ALL') return SEED_QUESTIONS;
-    return SEED_QUESTIONS.filter((q) => q.topicId === selectedTopicId);
-  }, [selectedTopicId]);
+    return SEED_QUESTIONS.filter((q) => {
+      const topicOk =
+        selectedTopicId === 'ALL' || q.topicId === selectedTopicId;
+      const catOk = matchesCategoryGroup(q.type, selectedCategoryGroup);
+      return topicOk && catOk;
+    });
+  }, [selectedTopicId, selectedCategoryGroup]);
 
   const currentTopic = TOPIC_MAP.get(currentQuestion.topicId);
   const questionTypeMeta = QUESTION_TYPE_META[currentQuestion.type];
@@ -203,7 +258,6 @@ export function PracticeStage() {
     );
   }, [currentQuestion.type]);
 
-  // STT 자동 감지 + 수동 토글을 통합한 최종 체크된 미션 구동사 ID 목록
   const effectiveCheckedPvIds = useMemo(() => {
     const result = new Set<string>();
     for (const pv of missionVerbs) {
@@ -227,39 +281,94 @@ export function PracticeStage() {
     recorder.status === 'recording' || recorder.status === 'requesting';
 
   const { resetRecording } = recorder;
-  const { reset: resetTimer } = timer;
+  const { reset: resetTimer, setTargetSeconds } = timer;
   const { reset: resetMatcher } = matcher;
 
   const resetAttemptState = useCallback(() => {
+    stopSpeech();
     resetRecording();
     resetTimer();
     resetMatcher();
+    setListenCount(0);
     setDismissedDetectedIds([]);
     setCheckDuration(false);
     setCheckPhrasalVerb(false);
     setMemo('');
     setSavedSessionId(null);
     setSaveError(null);
-  }, [resetRecording, resetTimer, resetMatcher]);
+    setPromptCopied(false);
+  }, [stopSpeech, resetRecording, resetTimer, resetMatcher]);
 
   const applyQuestion = useCallback(
-    (nextQuestion: Question, preferRecommended = true) => {
+    (
+      nextQuestion: Question,
+      preferRecommended = true,
+      overrideTargetSec?: PracticeTargetSeconds,
+    ) => {
       resetAttemptState();
       setCurrentQuestion(nextQuestion);
       setMissionVerbs(pickMissionPhrasalVerbs(nextQuestion, preferRecommended));
+      setTargetSeconds(
+        overrideTargetSec ?? toTargetSeconds(nextQuestion.targetSeconds),
+      );
       setShowPatternHints(false);
     },
-    [resetAttemptState],
+    [resetAttemptState, setTargetSeconds],
   );
+
+  // 로드맵 대시보드에서 넘어온 Step 프리셋 반영
+  const appliedPresetIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!preset || appliedPresetIdRef.current === preset.id) return;
+    appliedPresetIdRef.current = preset.id;
+
+    const nextTopic = preset.topicId ?? 'ALL';
+    const nextCat = preset.categoryGroup ?? 'ALL';
+    setSelectedTopicId(nextTopic);
+    setSelectedCategoryGroup(nextCat);
+    setBlindListening(Boolean(preset.blindListening));
+    setActiveStepBanner(preset.stepLabel ?? null);
+
+    const pool = SEED_QUESTIONS.filter((q) => {
+      const topicOk = nextTopic === 'ALL' || q.topicId === nextTopic;
+      const catOk = matchesCategoryGroup(q.type, nextCat);
+      return topicOk && catOk;
+    });
+
+    const targetQ =
+      (preset.questionId ? QUESTION_MAP.get(preset.questionId) : undefined) ??
+      pool[0] ??
+      SEED_QUESTIONS[0];
+
+    applyQuestion(targetQ, true, preset.targetSeconds);
+  }, [preset, applyQuestion]);
 
   const handleSelectTopic = (topicId: string) => {
     if (isBusyRecording) return;
     setSelectedTopicId(topicId);
 
-    const nextPool =
-      topicId === 'ALL'
-        ? SEED_QUESTIONS
-        : SEED_QUESTIONS.filter((q) => q.topicId === topicId);
+    const nextPool = SEED_QUESTIONS.filter((q) => {
+      const topicOk = topicId === 'ALL' || q.topicId === topicId;
+      const catOk = matchesCategoryGroup(q.type, selectedCategoryGroup);
+      return topicOk && catOk;
+    });
+
+    if (!nextPool.some((q) => q.id === currentQuestion.id)) {
+      const nextQuestion = nextPool[0] ?? SEED_QUESTIONS[0];
+      applyQuestion(nextQuestion, true);
+    }
+  };
+
+  const handleSelectCategoryGroup = (group: QuestionCategoryGroup) => {
+    if (isBusyRecording) return;
+    setSelectedCategoryGroup(group);
+
+    const nextPool = SEED_QUESTIONS.filter((q) => {
+      const topicOk =
+        selectedTopicId === 'ALL' || q.topicId === selectedTopicId;
+      const catOk = matchesCategoryGroup(q.type, group);
+      return topicOk && catOk;
+    });
 
     if (!nextPool.some((q) => q.id === currentQuestion.id)) {
       const nextQuestion = nextPool[0] ?? SEED_QUESTIONS[0];
@@ -274,6 +383,25 @@ export function PracticeStage() {
       currentQuestion.id,
     );
     applyQuestion(nextQuestion, true);
+  };
+
+  const handleSpeakQuestion = () => {
+    if (!isTtsSupported) return;
+    if (blindListening && listenCount >= MAX_EXAM_LISTENS) return;
+
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(currentQuestion.promptEn);
+      utterance.lang = 'en-US';
+      utterance.rate = 0.92;
+      utterance.onstart = () => setIsSpeakingPrompt(true);
+      utterance.onend = () => setIsSpeakingPrompt(false);
+      utterance.onerror = () => setIsSpeakingPrompt(false);
+      window.speechSynthesis.speak(utterance);
+      setListenCount((prev) => prev + 1);
+    } catch {
+      setIsSpeakingPrompt(false);
+    }
   };
 
   const handleRerollMissionVerbs = () => {
@@ -310,7 +438,7 @@ export function PracticeStage() {
   const handleStartRecording = async () => {
     if (isBusyRecording) return;
 
-    // 이전 기록 상태 정리
+    stopSpeech();
     timer.reset();
     matcher.reset();
     setDismissedDetectedIds([]);
@@ -319,6 +447,7 @@ export function PracticeStage() {
     setMemo('');
     setSavedSessionId(null);
     setSaveError(null);
+    setPromptCopied(false);
 
     const started = await recorder.startRecording();
     if (started) {
@@ -343,13 +472,30 @@ export function PracticeStage() {
     usedPvCount: effectiveCheckedPvIds.length,
   };
 
-  // 녹음이 완료(stopped)되면 측정된 시간과 미션 구동사 사용 여부로 체크리스트 초기값 반영
   useEffect(() => {
     if (recorder.status === 'stopped') {
       setCheckDuration(latestSelfCheckRef.current.isStage1Passed);
       setCheckPhrasalVerb(latestSelfCheckRef.current.usedPvCount >= 1);
     }
   }, [recorder.status]);
+
+  const handleCopyAiPrompt = async () => {
+    const text = buildAiEvaluationPrompt({
+      question: currentQuestion,
+      missionVerbs,
+      transcript: matcher.transcript,
+      durationSec: timer.elapsedSec,
+      targetSeconds: timer.targetSeconds,
+      maxSilenceSec: matcher.maxSilenceSec,
+    });
+    try {
+      await navigator.clipboard.writeText(text);
+      setPromptCopied(true);
+      window.setTimeout(() => setPromptCopied(false), 3000);
+    } catch {
+      // 클립보드 권한 실패 시 무시
+    }
+  };
 
   const handleSaveSession = async () => {
     if (isSaving || savedSessionId !== null) return;
@@ -360,6 +506,7 @@ export function PracticeStage() {
       const id = await saveSession({
         questionId: currentQuestion.id,
         topicId: currentQuestion.topicId,
+        questionType: currentQuestion.type,
         durationSec: timer.elapsedSec,
         targetPhrasalVerbs: missionVerbs.map((pv) => pv.id),
         usedPhrasalVerbs: effectiveCheckedPvIds,
@@ -367,6 +514,9 @@ export function PracticeStage() {
         mimeType: recorder.mimeType || 'audio/webm',
         selfCheckPassed: checkDuration && checkPhrasalVerb,
         memo: memo.trim(),
+        transcript: matcher.transcript.trim() || undefined,
+        maxSilenceSec: matcher.maxSilenceSec,
+        blindListening,
       });
       setSavedSessionId(id);
     } catch (err) {
@@ -382,9 +532,27 @@ export function PracticeStage() {
 
   const marker45Percent = (STAGE1_PASS_SECONDS / timer.targetSeconds) * 100;
   const selfCheckPassed = checkDuration && checkPhrasalVerb;
+  const hideQuestionText = blindListening && recorder.status !== 'stopped';
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 pb-12">
+      {/* Step 미션 연결 배너 */}
+      {activeStepBanner && (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50/90 px-4 py-2.5 text-xs font-semibold text-indigo-800 dark:border-indigo-900/70 dark:bg-indigo-950/50 dark:text-indigo-200">
+          <span className="flex items-center gap-1.5">
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-indigo-600 dark:text-indigo-400" />
+            로드맵 맞춤 세팅 적용됨: <strong>{activeStepBanner}</strong>
+          </span>
+          <button
+            type="button"
+            onClick={() => setActiveStepBanner(null)}
+            className="text-[11px] text-indigo-600 underline dark:text-indigo-400"
+          >
+            닫기
+          </button>
+        </div>
+      )}
+
       {/* 1. 질문 선택 바 */}
       <section
         aria-label="서베이 질문 선택"
@@ -393,7 +561,7 @@ export function PracticeStage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              서베이 주제 필터
+              문항 풀 필터
             </span>
             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               {filteredQuestions.length}문항
@@ -411,23 +579,49 @@ export function PracticeStage() {
           </button>
         </div>
 
-        {/* 8개 서베이 주제 필터 칩 (모바일 가로 스크롤 / 데스크톱 줄바꿈) */}
+        {/* Step별 문항 유형 그룹 필터 */}
+        <div
+          role="group"
+          aria-label="Step별 문항 유형 필터"
+          className="mt-3 flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+        >
+          {CATEGORY_GROUP_TABS.map((tab) => {
+            const active = selectedCategoryGroup === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => handleSelectCategoryGroup(tab.id)}
+                disabled={isBusyRecording}
+                className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                  active
+                    ? 'bg-indigo-600 text-white shadow-2xs'
+                    : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300 dark:hover:bg-slate-800'
+                }`}
+              >
+                {tab.labelKo}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 8개 서베이 주제 필터 칩 */}
         <div
           role="group"
           aria-label="8개 서베이 주제 필터"
-          className="mt-3 flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+          className="mt-2.5 flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
         >
           <button
             type="button"
             onClick={() => handleSelectTopic('ALL')}
             disabled={isBusyRecording}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
+            className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
               selectedTopicId === 'ALL'
-                ? 'bg-slate-900 text-white dark:bg-indigo-500 dark:text-white'
+                ? 'bg-slate-900 text-white dark:bg-slate-200 dark:text-slate-900'
                 : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300 dark:hover:bg-slate-800'
             }`}
           >
-            전체
+            전체 주제
           </button>
           {SEED_TOPICS.map((topic) => {
             const active = selectedTopicId === topic.id;
@@ -437,9 +631,9 @@ export function PracticeStage() {
                 type="button"
                 onClick={() => handleSelectTopic(topic.id)}
                 disabled={isBusyRecording}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
                   active
-                    ? 'bg-slate-900 text-white dark:bg-indigo-500 dark:text-white'
+                    ? 'bg-slate-900 text-white dark:bg-slate-200 dark:text-slate-900'
                     : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300 dark:hover:bg-slate-800'
                 }`}
               >
@@ -449,11 +643,11 @@ export function PracticeStage() {
           })}
         </div>
 
-        {/* 선택된 주제가 있을 때 해당 주제의 묘사/루틴/과거경험 빠른 전환 */}
+        {/* 선택된 주제가 있을 때 개별 문항 빠른 전환 */}
         {selectedTopicId !== 'ALL' && filteredQuestions.length > 1 && (
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2.5 dark:border-slate-800/80">
             <span className="mr-1 text-[11px] font-medium text-slate-400 dark:text-slate-500">
-              유형 선택:
+              세부 문항:
             </span>
             {filteredQuestions.map((q) => {
               const meta = QUESTION_TYPE_META[q.type];
@@ -477,27 +671,89 @@ export function PracticeStage() {
           </div>
         )}
 
-        {/* 선택된 질문 카드 */}
+        {/* 선택된 질문 카드 + 실전 청취(블라인드) 컨트롤 */}
         <div className="mt-4 rounded-xl border border-slate-200/90 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-950/60 sm:p-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${questionTypeMeta.badgeClass}`}
-            >
-              {questionTypeMeta.labelKo}
-            </span>
-            {currentTopic && (
-              <span className="inline-flex items-center rounded-full bg-slate-200/80 px-2.5 py-0.5 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                {currentTopic.nameKo} · {currentTopic.nameEn}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${questionTypeMeta.badgeClass}`}
+              >
+                {questionTypeMeta.labelKo}
               </span>
-            )}
-            <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
-              {TENSE_LABELS[currentQuestion.requiredTense]}
-            </span>
+              {currentTopic && (
+                <span className="inline-flex items-center rounded-full bg-slate-200/80 px-2.5 py-0.5 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                  {currentTopic.nameKo}
+                </span>
+              )}
+              <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+                {TENSE_LABELS[currentQuestion.requiredTense]}
+              </span>
+            </div>
+
+            {/* 실전 청취 모드 토글 & TTS 재생 버튼 */}
+            <div className="flex items-center gap-1.5">
+              {isTtsSupported && (
+                <button
+                  type="button"
+                  onClick={handleSpeakQuestion}
+                  disabled={
+                    isBusyRecording ||
+                    (blindListening && listenCount >= MAX_EXAM_LISTENS)
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300"
+                >
+                  <Volume2 className="h-3.5 w-3.5" />
+                  <span>
+                    {isSpeakingPrompt
+                      ? '재생 중...'
+                      : blindListening
+                        ? `질문 듣기 (${listenCount}/${MAX_EXAM_LISTENS})`
+                        : '질문 듣기'}
+                  </span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (isBusyRecording) return;
+                  setBlindListening((prev) => !prev);
+                  setListenCount(0);
+                }}
+                disabled={isBusyRecording}
+                aria-pressed={blindListening}
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition disabled:opacity-50 ${
+                  blindListening
+                    ? 'border-amber-400 bg-amber-100 text-amber-900 dark:border-amber-700 dark:bg-amber-950/70 dark:text-amber-200'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                }`}
+              >
+                <Headphones className="h-3.5 w-3.5" />
+                <span>실전 청취</span>
+              </button>
+            </div>
           </div>
 
-          <p className="mt-3 text-lg font-bold leading-snug tracking-tight text-slate-900 dark:text-white sm:text-xl">
-            {currentQuestion.promptEn}
-          </p>
+          {hideQuestionText ? (
+            <div className="mt-3 rounded-xl border border-dashed border-amber-300 bg-amber-50/60 p-4 text-center dark:border-amber-800/70 dark:bg-amber-950/25">
+              <p className="text-sm font-bold text-amber-900 dark:text-amber-200">
+                실전 시험 청취 모드 (질문 텍스트 숨김)
+              </p>
+              <p className="mt-1 text-xs text-amber-800/90 dark:text-amber-300/80">
+                실제 OPIc 시험장처럼 <strong>질문 듣기</strong> 버튼을 눌러 귀로만
+                질문을 파악한 뒤 녹음을 시작하세요. (녹음 종료 시 지문 공개)
+              </p>
+            </div>
+          ) : (
+            <>
+              <p className="mt-3 text-lg font-bold leading-snug tracking-tight text-slate-900 dark:text-white sm:text-xl">
+                {currentQuestion.promptEn}
+              </p>
+              <p className="mt-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+                미션 가이드: {currentQuestion.promptKoHint}
+              </p>
+            </>
+          )}
         </div>
       </section>
 
@@ -509,7 +765,7 @@ export function PracticeStage() {
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-              블라인드 3단 뼈대 가이드
+              {skeletonTemplate.titleKo}
             </h2>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               스크립트 없이 뼈대 순서대로 직접 문장을 떠올려 말해보세요.
@@ -542,8 +798,11 @@ export function PracticeStage() {
 
         <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           {SKELETON_SLOTS.map((slot) => {
+            const slotMeta = skeletonTemplate.slots[slot.key];
             const starterLine =
-              skeletonTemplate.slots[slot.key].starterPatterns[0] ?? '';
+              currentQuestion.skeletonHints[slot.key] ||
+              slotMeta.starterPatterns[0] ||
+              '';
 
             return (
               <div
@@ -563,12 +822,16 @@ export function PracticeStage() {
                   </span>
                 </div>
 
+                <p className="mt-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  {slotMeta.roleKo}
+                </p>
+
                 {showPatternHints ? (
-                  <p className="mt-2.5 text-xs font-medium leading-relaxed text-slate-800 dark:text-slate-100">
+                  <p className="mt-2 text-xs font-semibold leading-relaxed text-indigo-950 dark:text-indigo-100">
                     “{starterLine}”
                   </p>
                 ) : (
-                  <p className="mt-2.5 select-none text-[11px] text-slate-400 dark:text-slate-500">
+                  <p className="mt-2 select-none text-[11px] text-slate-400 dark:text-slate-500">
                     막힐 때만 힌트를 켜세요
                   </p>
                 )}
@@ -596,9 +859,7 @@ export function PracticeStage() {
               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                 matcher.isListening
                   ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
-                  : matcher.isSupported
-                    ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
-                    : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                  : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
               }`}
             >
               {matcher.isListening ? (
@@ -688,12 +949,11 @@ export function PracticeStage() {
         )}
       </section>
 
-      {/* 4. 녹음 & 타이머 컨트롤 (모바일 엄지 최적화) */}
+      {/* 4. 녹음 & 타이머 컨트롤 */}
       <section
         aria-label="녹음 및 타이머"
         className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900/80 sm:p-6"
       >
-        {/* 상단: 60초/90초 토글 + 실시간 타이머 */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Timer className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
@@ -702,7 +962,7 @@ export function PracticeStage() {
               aria-label="목표 발화 시간 선택"
               className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-800 dark:bg-slate-950"
             >
-              {([60, 90] as PracticeTargetSeconds[]).map((sec) => {
+              {([60, 75, 90] as PracticeTargetSeconds[]).map((sec) => {
                 const active = timer.targetSeconds === sec;
                 return (
                   <button
@@ -710,7 +970,7 @@ export function PracticeStage() {
                     type="button"
                     disabled={isBusyRecording}
                     onClick={() => timer.setTargetSeconds(sec)}
-                    className={`rounded-lg px-3 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
                       active
                         ? 'bg-white text-indigo-600 shadow-2xs dark:bg-slate-800 dark:text-indigo-300'
                         : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
@@ -752,7 +1012,6 @@ export function PracticeStage() {
               }`}
               style={{ width: `${timer.progressPercent}%` }}
             />
-            {/* 45초 지점 마커 */}
             <div
               className="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
               style={{ left: `${marker45Percent}%` }}
@@ -781,7 +1040,7 @@ export function PracticeStage() {
             ) : timer.isStage1Passed ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300">
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                1단계 기준(45초) 통과! 결론까지 이어가세요.
+                최소 기준(45초) 통과! 결론까지 이어가세요.
               </span>
             ) : recorder.isRecording ? (
               <span className="text-xs text-slate-500 dark:text-slate-400">
@@ -791,7 +1050,6 @@ export function PracticeStage() {
           </div>
         </div>
 
-        {/* 마이크 에러 배너 */}
         {recorder.error && (
           <div
             role="alert"
@@ -802,7 +1060,6 @@ export function PracticeStage() {
           </div>
         )}
 
-        {/* 대형 녹음 시작 / 중지 버튼 */}
         <div className="mt-5 flex flex-col items-center gap-3">
           {recorder.status === 'recording' ? (
             <button
@@ -848,31 +1105,43 @@ export function PracticeStage() {
           <p className="text-center text-xs text-slate-500 dark:text-slate-400">
             {recorder.status === 'recording'
               ? '말이 끊기면 만능 필러(Well, to be honest / Come to think of it)로 이어가세요.'
-              : '버튼을 누르고 3단 뼈대에 맞춰 45초 이상 끊김 없이 말해보세요.'}
+              : '버튼을 누르고 3단 뼈대에 맞춰 끊김 없이 말해보세요.'}
           </p>
         </div>
       </section>
 
-      {/* 5. 녹음 중지 후 즉시 자가 점검 & IndexedDB 저장 패널 */}
+      {/* 5. 녹음 중지 후 자가 점검 · STT 스크립트 · AI 첨삭 복사 · 저장 패널 */}
       {recorder.status === 'stopped' && recorder.audioUrl && (
         <section
-          aria-label="녹음 재생 및 1단계 자가 점검"
+          aria-label="녹음 재생 및 자가 점검"
           className="rounded-2xl border border-indigo-200 bg-white p-5 shadow-sm dark:border-indigo-900/70 dark:bg-slate-900/90 sm:p-6"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Volume2 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
               <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                내 발화 다시 듣기 &amp; 자가 점검
+                내 발화 다시 듣기 &amp; 시제·구조 점검
               </h2>
             </div>
 
-            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-              녹음 길이 {formatSeconds(timer.elapsedSec)}
-            </span>
+            <div className="flex items-center gap-1.5">
+              {matcher.maxSilenceSec > 0 && (
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                    matcher.maxSilenceSec >= 3
+                      ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
+                      : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+                  }`}
+                >
+                  최대 침묵 {matcher.maxSilenceSec.toFixed(1)}초
+                </span>
+              )}
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                녹음 {formatSeconds(timer.elapsedSec)}
+              </span>
+            </div>
           </div>
 
-          {/* 오디오 플레이어 */}
           <div className="mt-3.5 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/60">
             <audio
               controls
@@ -882,11 +1151,50 @@ export function PracticeStage() {
             />
           </div>
 
-          {/* 1단계 Exit Gate 체크리스트 */}
+          {/* STT 인식 스크립트 & 원클릭 AI 첨삭 프롬프트 복사 */}
+          <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-950/50">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                STT 발화 스크립트 (과거 시제 이탈 점검)
+              </span>
+
+              <button
+                type="button"
+                onClick={handleCopyAiPrompt}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition hover:bg-indigo-500 active:scale-[0.98]"
+              >
+                {promptCopied ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" />
+                    <span>첨삭 프롬프트 복사됨!</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>AI 시제·AL 첨삭 프롬프트 복사</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            {matcher.transcript.trim() ? (
+              <p className="mt-2 rounded-lg bg-white p-3 text-xs leading-relaxed text-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                {matcher.transcript.trim()}
+              </p>
+            ) : (
+              <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                인식된 실시간 STT 텍스트가 없습니다. 위 복사 버튼을 눌러
+                ChatGPT·Gemini 앱에 오디오 또는 내용을 붙여넣어 AL 첨삭을
+                받으세요.
+              </p>
+            )}
+          </div>
+
+          {/* Exit Gate 체크리스트 */}
           <div className="mt-5 space-y-2.5">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                1단계 Exit Gate 체크리스트
+                세션 통과 체크리스트
               </h3>
               <span
                 className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
@@ -895,7 +1203,7 @@ export function PracticeStage() {
                     : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                 }`}
               >
-                {selfCheckPassed ? 'Exit Gate 통과' : '체크 진행 중'}
+                {selfCheckPassed ? '통과 기준 충족' : '체크 진행 중'}
               </span>
             </div>
 
@@ -908,7 +1216,7 @@ export function PracticeStage() {
                 className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 disabled:opacity-60"
               />
               <span className="text-sm font-medium text-slate-800 dark:text-slate-200">
-                45초 이상 끊김 없이 완주했는가
+                45초 이상 끊김 없이 3단 뼈대로 완주했는가
               </span>
             </label>
 
@@ -921,7 +1229,7 @@ export function PracticeStage() {
                 className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 disabled:opacity-60"
               />
               <span className="text-sm font-medium text-slate-800 dark:text-slate-200">
-                미션 구동사 1개 이상 사용했는가
+                미션 구동사 1개 이상 자연스럽게 사용했는가
               </span>
             </label>
           </div>
@@ -932,7 +1240,7 @@ export function PracticeStage() {
               htmlFor="practice-memo"
               className="block text-xs font-semibold text-slate-600 dark:text-slate-400"
             >
-              한 줄 메모 (선택)
+              시제·교정 한 줄 메모 (오늘의 복기 미션 반영)
             </label>
             <input
               id="practice-memo"
@@ -940,7 +1248,7 @@ export function PracticeStage() {
               value={memo}
               onChange={(e) => setMemo(e.target.value)}
               disabled={savedSessionId !== null}
-              placeholder="예: 과거 시제 한 번 흔들림, wind down 자연스럽게 사용"
+              placeholder="예: went 대신 go라고 말한 부분 3회 재발화 완료"
               maxLength={140}
               className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
@@ -968,19 +1276,19 @@ export function PracticeStage() {
                 {isSaving ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>IndexedDB에 저장 중...</span>
+                    <span>저장 중...</span>
                   </>
                 ) : (
                   <>
                     <Save className="h-4 w-4" />
-                    <span>녹음 기록 저장하기</span>
+                    <span>녹음 기록 &amp; 성취도 저장하기</span>
                   </>
                 )}
               </button>
             ) : (
               <div className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 text-sm font-semibold text-emerald-700 dark:border-emerald-800/80 dark:bg-emerald-950/50 dark:text-emerald-300">
                 <CheckCircle2 className="h-4 w-4" />
-                <span>저장 완료 (#{savedSessionId})</span>
+                <span>성취도에 반영됨 (#{savedSessionId})</span>
               </div>
             )}
 

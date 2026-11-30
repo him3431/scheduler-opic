@@ -3,15 +3,17 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-const isGitHubPages =
-  (
-    globalThis as {
-      process?: { env?: Record<string, string | undefined> };
-    }
-  ).process?.env?.GITHUB_PAGES === 'true';
+const procEnv = (
+  globalThis as {
+    process?: { env?: Record<string, string | undefined> };
+  }
+).process?.env;
+
+const isGitHubPages = procEnv?.GITHUB_PAGES === 'true';
+const repoSlug = procEnv?.GITHUB_REPOSITORY?.split('/')[1] || 'scheduler-opic';
 
 export default defineConfig({
-  base: isGitHubPages ? '/opic-ai-trainer/' : '/',
+  base: isGitHubPages ? `/${repoSlug}/` : '/',
   plugins: [
     react(),
     tailwindcss(),
@@ -19,10 +21,10 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'OPIc AL Trainer',
+        name: 'OPIc AL Scheduler & Trainer',
         short_name: 'OPIc AL',
         description:
-          '매일 30분 실전 발화 훈련으로 OPIc AL을 달성하는 스피킹 트레이너',
+          'IM1에서 4개월 뒤 OPIc AL까지 시기별 로드맵과 일일 미션으로 완주하는 스피킹 앱',
         theme_color: '#020617',
         background_color: '#020617',
         display: 'standalone',

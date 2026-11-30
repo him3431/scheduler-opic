@@ -96,8 +96,16 @@ function speakEnglish(text: string): void {
   }
 }
 
-export function FoundationsView() {
-  const [subTab, setSubTab] = useState<SubTab>('words');
+export interface FoundationsViewProps {
+  initialSubTab?: SubTab;
+}
+
+export function FoundationsView({ initialSubTab = 'words' }: FoundationsViewProps) {
+  const [subTab, setSubTab] = useState<SubTab>(initialSubTab);
+
+  useEffect(() => {
+    setSubTab(initialSubTab);
+  }, [initialSubTab]);
   const [studyMode, setStudyMode] = useState<StudyMode>('list');
   const [maskMode, setMaskMode] = useState<RecallMaskMode>('show_all');
 

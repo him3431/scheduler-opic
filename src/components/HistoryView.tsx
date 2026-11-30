@@ -480,6 +480,11 @@ export function HistoryView() {
                           {QUESTION_TYPE_LABELS[question.type]}
                         </span>
                       )}
+                      {session.blindListening && (
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                          실전 청취
+                        </span>
+                      )}
                       <span
                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                           session.selfCheckPassed
@@ -584,6 +589,16 @@ export function HistoryView() {
                       </span>
                     )}
                   </div>
+
+                  {/* STT 스크립트 */}
+                  {session.transcript && (
+                    <div className="mt-3 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-slate-600 dark:border-slate-800 dark:bg-slate-950/50 dark:text-slate-300">
+                      <span className="mr-1.5 font-bold text-indigo-600 dark:text-indigo-400">
+                        STT:
+                      </span>
+                      {session.transcript}
+                    </div>
+                  )}
 
                   {/* 한 줄 메모 */}
                   {session.memo && (

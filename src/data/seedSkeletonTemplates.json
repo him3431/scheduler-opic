@@ -1,0 +1,284 @@
+[
+  {
+    "id": "tpl_description",
+    "questionType": "DESCRIPTION",
+    "titleKo": "묘사형 3단 뼈대",
+    "targetTense": "PRESENT",
+    "descriptionKo": "장소·취향·대상을 한 줄 결론으로 먼저 제시하고, 시각적/감각적 특징과 이유를 덧붙인 뒤 개인적 느낌으로 마무리합니다.",
+    "slots": {
+      "intro": {
+        "key": "intro",
+        "labelKo": "도입 (Intro)",
+        "roleKo": "핵심 대상 선정 + 첫인상 한 줄 요약",
+        "targetRatioPercent": 20,
+        "starterPatterns": [
+          "Well, to be honest, my favorite [대상] is...",
+          "Let me tell you about [대상] located near...",
+          "I'm really into [장르/대상] these days."
+        ],
+        "fillers": ["Well, to be honest,", "Let me see..."],
+        "tipKo": "질문 키워드를 그대로 반복하지 말고 핵심 대상부터 바로 꺼내세요."
+      },
+      "body": {
+        "key": "body",
+        "labelKo": "본론 (Body)",
+        "roleKo": "구체적 특징 2~3가지 + 이유/예시 확장",
+        "targetRatioPercent": 60,
+        "starterPatterns": [
+          "What I love most about it is...",
+          "On top of that, it has [특징] which makes it...",
+          "The main reason I enjoy it is that..."
+        ],
+        "fillers": ["On top of that,", "Speaking of which,"],
+        "tipKo": "good/nice 대신 cozy, well-maintained, soothing 같은 구체 형용사를 쓰세요."
+      },
+      "conclusion": {
+        "key": "conclusion",
+        "labelKo": "결론 (Conclusion)",
+        "roleKo": "개인적 만족감·추천·재방문 의사로 닫기",
+        "targetRatioPercent": 20,
+        "starterPatterns": [
+          "So overall, it's my go-to spot whenever I want to...",
+          "That's why I always feel recharged after...",
+          "Honestly, it's totally worth it."
+        ],
+        "fillers": ["So overall,", "Honestly,"],
+        "tipKo": "문장을 흐리지 말고 현재의 감정이나 습관으로 깔끔하게 마무리하세요."
+      }
+    }
+  },
+  {
+    "id": "tpl_routine",
+    "questionType": "ROUTINE",
+    "titleKo": "루틴·습관형 3단 뼈대",
+    "targetTense": "PRESENT",
+    "descriptionKo": "빈도와 기본 패턴을 선언한 뒤, 전-중-후 또는 평일/주말 흐름으로 행동을 시간순 전개합니다.",
+    "slots": {
+      "intro": {
+        "key": "intro",
+        "labelKo": "도입 (Intro)",
+        "roleKo": "빈도(how often) + 전반적 루틴 요약",
+        "targetRatioPercent": 20,
+        "starterPatterns": [
+          "I usually [활동] about [빈도] times a week.",
+          "When it comes to [활동], I have a pretty simple routine.",
+          "Whenever the weather is nice, I try to..."
+        ],
+        "fillers": ["Well, to be honest,", "I'd say..."],
+        "tipKo": "always, usually, on weekends 같은 빈도 표현과 현재 시제를 유지하세요."
+      },
+      "body": {
+        "key": "body",
+        "labelKo": "본론 (Body)",
+        "roleKo": "전 → 중 → 후 시간순 행동 나열 + 동행인/장비 언급",
+        "targetRatioPercent": 60,
+        "starterPatterns": [
+          "First, before heading out, I always...",
+          "While I'm there, I typically [활동 1] and [활동 2].",
+          "After that, I usually grab [음료/간식] and..."
+        ],
+        "fillers": ["First of all,", "After that,", "On top of that,"],
+        "tipKo": "Before → During → After 순서를 지키면 75초 이상 끊김 없이 말하기 쉽습니다."
+      },
+      "conclusion": {
+        "key": "conclusion",
+        "labelKo": "결론 (Conclusion)",
+        "roleKo": "이 루틴이 삶에 주는 긍정적 효과로 마무리",
+        "targetRatioPercent": 20,
+        "starterPatterns": [
+          "Following this routine really helps me wind down.",
+          "I can't imagine getting through my week without it.",
+          "It's honestly the best way for me to relieve stress."
+        ],
+        "fillers": ["All in all,", "Honestly,"],
+        "tipKo": "스트레스 해소(relieve stress)나 재충전(recharge)으로 자연스럽게 닫으세요."
+      }
+    }
+  },
+  {
+    "id": "tpl_past_experience",
+    "questionType": "PAST_EXPERIENCE",
+    "titleKo": "과거 경험형 3단 뼈대",
+    "targetTense": "PAST",
+    "descriptionKo": "언제·어디서 일어난 일인지 배경을 깔고, 예상치 못한 전개(사건)를 끝까지 과거 시제로 서술한 뒤 결과와 소감으로 닫습니다.",
+    "slots": {
+      "intro": {
+        "key": "intro",
+        "labelKo": "도입 (Intro)",
+        "roleKo": "시점(when) + 장소/배경(where) + 사건 예고",
+        "targetRatioPercent": 20,
+        "starterPatterns": [
+          "Come to think of it, I had a really memorable experience last [시점].",
+          "Just a few weeks ago, I decided to check out...",
+          "I clearly remember one afternoon when I was..."
+        ],
+        "fillers": ["Come to think of it,", "Let me see..."],
+        "tipKo": "첫 문장에서 명확한 과거 시점(last weekend, a few months ago)을 박아 두세요."
+      },
+      "body": {
+        "key": "body",
+        "labelKo": "본론 (Body)",
+        "roleKo": "상황 전개 → 돌발/반전 포인트 → 나의 대처 (과거 시제 고정)",
+        "targetRatioPercent": 60,
+        "starterPatterns": [
+          "At first, I didn't expect much, but it turned out to be...",
+          "I was just [과거진행] when suddenly [과거사건]...",
+          "So I had to [대처 행동], and we ended up..."
+        ],
+        "fillers": ["Out of nowhere,", "At that moment,", "Long story short,"],
+        "tipKo": "가장 중요한 AL 포인트: 중간에 현재 시제로 미끄러지지(Tense Drift) 않도록 주의하세요."
+      },
+      "conclusion": {
+        "key": "conclusion",
+        "labelKo": "결론 (Conclusion)",
+        "roleKo": "최종 결말(ended up / turned out) + 현재까지 남은 인상",
+        "targetRatioPercent": 20,
+        "starterPatterns": [
+          "Long story short, we ended up [결말], and it became a great memory.",
+          "Even though it was unexpected, it turned out to be totally worth it.",
+          "I'll definitely never forget that day."
+        ],
+        "fillers": ["Long story short,", "Looking back,"],
+        "tipKo": "end up ~ing / turn out to be 패턴으로 깔끔하게 과거 에피소드를 회수하세요."
+      }
+    }
+  },
+  {
+    "id": "tpl_roleplay_ask",
+    "questionType": "ROLEPLAY_ASK",
+    "titleKo": "롤플레이 질문형 3단 뼈대 (11번)",
+    "targetTense": "PRESENT",
+    "descriptionKo": "상황에 맞는 인사 및 전화/문의 목적을 밝히고, 핵심 질문 3~4개를 예의 바른 구어체로 물어본 뒤 감사 인사로 마무리합니다.",
+    "slots": {
+      "intro": {
+        "key": "intro",
+        "labelKo": "도입 (Intro)",
+        "roleKo": "인사 + 문의 배경 설명",
+        "targetRatioPercent": 20,
+        "starterPatterns": [
+          "Hi, I'm calling because I'm interested in...",
+          "Hey, I heard you're planning to..., so I have a few quick questions."
+        ],
+        "fillers": ["Hi there,", "Actually,"],
+        "tipKo": "실제 전화나 대화하듯 자연스러운 톤으로 시작하세요."
+      },
+      "body": {
+        "key": "body",
+        "labelKo": "본론 (Body)",
+        "roleKo": "핵심 질문 3~4개 (시간·비용·위치·준비물 등)",
+        "targetRatioPercent": 65,
+        "starterPatterns": [
+          "First, could you tell me what time it starts and how much it costs?",
+          "Also, I was wondering if I need to bring anything in advance.",
+          "One more thing—is it easy to get there by public transit?"
+        ],
+        "fillers": ["First of all,", "Also,", "One more thing,"],
+        "tipKo": "단순 의문문과 간접 의문문(I was wondering if...)을 섞어 쓰면 AL 감점 요소를 줄입니다."
+      },
+      "conclusion": {
+        "key": "conclusion",
+        "labelKo": "결론 (Conclusion)",
+        "roleKo": "감사 인사 + 회신/방문 예고",
+        "targetRatioPercent": 15,
+        "starterPatterns": [
+          "Thanks so much for your help! I'll check it out soon.",
+          "Please let me know when you get a chance. Talk to you soon!"
+        ],
+        "fillers": ["Anyway,", "Thanks a lot,"],
+        "tipKo": "실제 통화를 끊듯이 짧고 자연스럽게 닫으세요."
+      }
+    }
+  },
+  {
+    "id": "tpl_roleplay_problem",
+    "questionType": "ROLEPLAY_PROBLEM",
+    "titleKo": "롤플레이 문제해결형 3단 뼈대 (12번)",
+    "targetTense": "MIXED",
+    "descriptionKo": "발생한 문제를 사과/설명하고, 구체적인 대안 2가지를 제시한 뒤 상대방의 의견을 물으며 마무리합니다.",
+    "slots": {
+      "intro": {
+        "key": "intro",
+        "labelKo": "도입 (Intro)",
+        "roleKo": "사과 + 발생한 문제 상황 설명",
+        "targetRatioPercent": 25,
+        "starterPatterns": [
+          "Hi, I'm really sorry, but something unexpected came up.",
+          "I'm calling to let you know there's a small problem with..."
+        ],
+        "fillers": ["I'm so sorry, but", "To be honest,"],
+        "tipKo": "문제 원인은 과거 시제로 짧고 명확하게 전달하세요."
+      },
+      "body": {
+        "key": "body",
+        "labelKo": "본론 (Body)",
+        "roleKo": "실행 가능한 대안 2가지 제시",
+        "targetRatioPercent": 60,
+        "starterPatterns": [
+          "Instead, how about we [대안 1]?",
+          "If that doesn't work out for you, I can also [대안 2].",
+          "Either way, I'll make sure to cover the difference."
+        ],
+        "fillers": ["Instead,", "Or if that doesn't work,"],
+        "tipKo": "대안을 최소 2가지 제시해야 AL 문제 해결 루브릭을 충족합니다."
+      },
+      "conclusion": {
+        "key": "conclusion",
+        "labelKo": "결론 (Conclusion)",
+        "roleKo": "재사과 + 상대방 선택 요청",
+        "targetRatioPercent": 15,
+        "starterPatterns": [
+          "Again, I'm really sorry for the hassle. Let me know which option works best for you!",
+          "Hopefully we can work this out soon. Call me back when you can."
+        ],
+        "fillers": ["Again,", "Hopefully,"],
+        "tipKo": "상대방에게 공을 넘기며 예의 바르게 마무리하세요."
+      }
+    }
+  },
+  {
+    "id": "tpl_comparison_issue",
+    "questionType": "COMPARISON_ISSUE",
+    "titleKo": "비교·이슈형 3단 뼈대 (14~15번)",
+    "targetTense": "MIXED",
+    "descriptionKo": "과거와 현재의 변화 또는 핵심 이슈를 요약하고, 두 시점/관점을 대조한 뒤 본인 생각으로 정리합니다.",
+    "slots": {
+      "intro": {
+        "key": "intro",
+        "labelKo": "도입 (Intro)",
+        "roleKo": "변화/이슈에 대한 핵심 입장 선언",
+        "targetRatioPercent": 20,
+        "starterPatterns": [
+          "Well, compared to the past, [주제] has changed a lot.",
+          "Speaking of [이슈], I think the biggest trend these days is..."
+        ],
+        "fillers": ["Well, to be honest,", "Speaking of which,"],
+        "tipKo": "현재완료(has changed)나 비교 구문으로 큰 그림부터 잡으세요."
+      },
+      "body": {
+        "key": "body",
+        "labelKo": "본론 (Body)",
+        "roleKo": "과거(used to) vs 현재(nowadays) 대조 + 구체적 사례",
+        "targetRatioPercent": 60,
+        "starterPatterns": [
+          "Back in the day, people used to [과거 습관].",
+          "However, nowadays more and more people tend to [현재 경향].",
+          "For example, in my own experience..."
+        ],
+        "fillers": ["Back in the day,", "However, nowadays,", "On top of that,"],
+        "tipKo": "과거 시제와 현재 시제를 의도적으로 대조하면 AL 시제 통제력을 강하게 어필할 수 있습니다."
+      },
+      "conclusion": {
+        "key": "conclusion",
+        "labelKo": "결론 (Conclusion)",
+        "roleKo": "전반적 평가 + 앞으로의 전망",
+        "targetRatioPercent": 20,
+        "starterPatterns": [
+          "Overall, I think this shift is mostly positive because...",
+          "I'm sure this trend will keep growing in the future."
+        ],
+        "fillers": ["Overall,", "At the end of the day,"],
+        "tipKo": "지나치게 학술적인 결론 대신 자연스러운 구어체 의견으로 마무리하세요."
+      }
+    }
+  }
+]

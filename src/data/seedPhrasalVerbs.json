@@ -1,0 +1,82 @@
+[
+  {
+    "id": "pv_chill_out",
+    "expression": "chill out",
+    "meaningKo": "편하게 쉬다, 멍 때리다",
+    "nuanceNote": "집 휴가, 카페, 공원에서 여유롭게 시간을 보낼 때 사용",
+    "exampleEn": "I usually just chill out on the couch with some soothing music.",
+    "sttMatchPatterns": ["chill out", "chilled out", "chilling out", "chills out"]
+  },
+  {
+    "id": "pv_work_out",
+    "expression": "work out",
+    "meaningKo": "운동하다 / (일이) 잘 풀리다",
+    "nuanceNote": "조깅·자전거 운동 상황 또는 돌발 상황이 잘 해결되었을 때",
+    "exampleEn": "I try to work out at least three times a week to stay fit.",
+    "sttMatchPatterns": ["work out", "worked out", "working out", "works out"]
+  },
+  {
+    "id": "pv_catch_up_on",
+    "expression": "catch up on",
+    "meaningKo": "밀린 ~을 하다",
+    "nuanceNote": "집 휴가 중 밀린 잠(sleep)이나 영화(movies)를 몰아볼 때",
+    "exampleEn": "During my staycation, I caught up on sleep and binge-watched sci-fi movies.",
+    "sttMatchPatterns": ["catch up on", "caught up on", "catching up on", "catches up on"]
+  },
+  {
+    "id": "pv_wind_down",
+    "expression": "wind down",
+    "meaningKo": "긴장을 풀다, 하루를 마무리하다",
+    "nuanceNote": "퇴근 후 산책하거나 음악을 들으며 하루 스트레스를 풀 때",
+    "exampleEn": "Walking along the trail helps me wind down after a long day at work.",
+    "sttMatchPatterns": ["wind down", "wound down", "winding down", "winds down"]
+  },
+  {
+    "id": "pv_clear_my_head",
+    "expression": "clear my head",
+    "meaningKo": "머리를 식히다",
+    "nuanceNote": "복잡한 생각을 비우기 위해 조깅·걷기·자전거를 탈 때",
+    "exampleEn": "Whenever I feel stressed, I go for a quick jog to clear my head.",
+    "sttMatchPatterns": ["clear my head", "cleared my head", "clearing my head", "clears my head"]
+  },
+  {
+    "id": "pv_check_out",
+    "expression": "check out",
+    "meaningKo": "(어디에) 가보다, 확인하다",
+    "nuanceNote": "새로 생긴 카페나 개봉한 영화를 보러 갈 때",
+    "exampleEn": "Last weekend, I decided to check out a cozy new cafe in my neighborhood.",
+    "sttMatchPatterns": ["check out", "checked out", "checking out", "checks out"]
+  },
+  {
+    "id": "pv_end_up",
+    "expression": "end up ~ing",
+    "meaningKo": "결국 ~하게 되다",
+    "nuanceNote": "과거 에피소드나 계획과 다르게 흘러간 돌발 상황 마무리용 치트키",
+    "exampleEn": "It started raining heavily, so we ended up staying at a cafe for three hours.",
+    "sttMatchPatterns": ["end up", "ended up", "ending up", "ends up"]
+  },
+  {
+    "id": "pv_come_across",
+    "expression": "come across",
+    "meaningKo": "우연히 발견하다/마주치다",
+    "nuanceNote": "좋은 노래, 숨은 카페, 공원의 멋진 풍경을 우연히 찾았을 때",
+    "exampleEn": "I randomly came across this catchy song on Spotify and got hooked.",
+    "sttMatchPatterns": ["come across", "came across", "coming across", "comes across"]
+  },
+  {
+    "id": "pv_get_into",
+    "expression": "get into",
+    "meaningKo": "~에 푹 빠지다",
+    "nuanceNote": "러닝, 특정 영화 장르, 음악 취향이 시작된 계기를 말할 때",
+    "exampleEn": "I really got into jogging about a year ago to build up my stamina.",
+    "sttMatchPatterns": ["get into", "got into", "getting into", "gotten into", "gets into"]
+  },
+  {
+    "id": "pv_turn_out",
+    "expression": "turn out (to be)",
+    "meaningKo": "~인 것으로 드러나다",
+    "nuanceNote": "기대하지 않았던 영화·카페·경험이 의외로 좋았을 때",
+    "exampleEn": "I didn't expect much, but the movie turned out to be surprisingly great.",
+    "sttMatchPatterns": ["turn out", "turned out", "turning out", "turns out"]
+  }
+]

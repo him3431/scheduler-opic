@@ -1,0 +1,502 @@
+{
+  "universalFillers": [
+    "Well, to be honest,",
+    "Let me see...",
+    "Come to think of it,",
+    "On top of that,",
+    "Speaking of which,",
+    "Long story short,"
+  ],
+  "topics": [
+    {
+      "id": "movie",
+      "nameKo": "영화 보기",
+      "nameEn": "Watching Movies",
+      "group": "CULTURE_MEDIA",
+      "keyVocab": [
+        { "word": "plot / storyline", "meaningKo": "줄거리" },
+        { "word": "twist", "meaningKo": "반전" },
+        { "word": "visual effects", "meaningKo": "시각 효과" },
+        { "word": "binge-watch", "meaningKo": "정주행하다" },
+        { "word": "worth watching", "meaningKo": "볼 가치가 있는" }
+      ]
+    },
+    {
+      "id": "park",
+      "nameKo": "공원 가기",
+      "nameEn": "Going to Parks",
+      "group": "OUTDOOR_ACTIVE",
+      "keyVocab": [
+        { "word": "walking trail", "meaningKo": "산책로" },
+        { "word": "well-maintained", "meaningKo": "관리가 잘 된" },
+        { "word": "scenery", "meaningKo": "풍경" },
+        { "word": "peaceful", "meaningKo": "평화로운" },
+        { "word": "packed / crowded", "meaningKo": "사람이 붐비는" }
+      ]
+    },
+    {
+      "id": "cafe",
+      "nameKo": "카페 가기",
+      "nameEn": "Going to Cafes",
+      "group": "RELAX_SPACE",
+      "keyVocab": [
+        { "word": "atmosphere / vibe", "meaningKo": "분위기" },
+        { "word": "cozy", "meaningKo": "아늑한" },
+        { "word": "spacious", "meaningKo": "넓은" },
+        { "word": "signature drink", "meaningKo": "대표 메뉴" },
+        { "word": "people-watch", "meaningKo": "사람 구경하다" }
+      ]
+    },
+    {
+      "id": "music",
+      "nameKo": "음악 감상",
+      "nameEn": "Listening to Music",
+      "group": "CULTURE_MEDIA",
+      "keyVocab": [
+        { "word": "lyrics", "meaningKo": "가사" },
+        { "word": "catchy", "meaningKo": "귀에 쏙 들어오는" },
+        { "word": "soothing", "meaningKo": "마음이 차분해지는" },
+        { "word": "upbeat", "meaningKo": "신나는, 경쾌한" },
+        { "word": "put me in a good mood", "meaningKo": "기분을 좋게 만들다" }
+      ]
+    },
+    {
+      "id": "bicycle",
+      "nameKo": "자전거",
+      "nameEn": "Riding a Bicycle",
+      "group": "OUTDOOR_ACTIVE",
+      "keyVocab": [
+        { "word": "bike lane", "meaningKo": "자전거 도로" },
+        { "word": "breeze", "meaningKo": "산들바람" },
+        { "word": "fresh air", "meaningKo": "신선한 공기" },
+        { "word": "at my own pace", "meaningKo": "내 페이스대로" },
+        { "word": "relieve stress", "meaningKo": "스트레스를 풀다" }
+      ]
+    },
+    {
+      "id": "jogging",
+      "nameKo": "조깅",
+      "nameEn": "Jogging",
+      "group": "OUTDOOR_ACTIVE",
+      "keyVocab": [
+        { "word": "break a sweat", "meaningKo": "땀을 좀 흘리다" },
+        { "word": "build up stamina", "meaningKo": "체력을 기르다" },
+        { "word": "stay fit / keep in shape", "meaningKo": "체력을 유지하다" },
+        { "word": "running gear", "meaningKo": "러닝 장비" },
+        { "word": "refreshing", "meaningKo": "상쾌한" }
+      ]
+    },
+    {
+      "id": "walking",
+      "nameKo": "걷기",
+      "nameEn": "Walking",
+      "group": "OUTDOOR_ACTIVE",
+      "keyVocab": [
+        { "word": "stroll", "meaningKo": "가벼운 산책" },
+        { "word": "neighborhood", "meaningKo": "동네" },
+        { "word": "take a break", "meaningKo": "잠시 쉬다" },
+        { "word": "scenic route", "meaningKo": "경치 좋은 길" },
+        { "word": "low-impact", "meaningKo": "관절에 무리가 적은" }
+      ]
+    },
+    {
+      "id": "staycation",
+      "nameKo": "집에서 보내는 휴가",
+      "nameEn": "Vacations at Home",
+      "group": "RELAX_SPACE",
+      "keyVocab": [
+        { "word": "staycation", "meaningKo": "집에서 보내는 휴가" },
+        { "word": "recharge my batteries", "meaningKo": "에너지를 재충전하다" },
+        { "word": "order in", "meaningKo": "배달시켜 먹다" },
+        { "word": "lounge around", "meaningKo": "편하게 빈둥거리다" },
+        { "word": "hassle", "meaningKo": "번거로움" }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "q_movie_1",
+      "topicId": "movie",
+      "type": "DESCRIPTION",
+      "minStage": 1,
+      "promptEn": "What kind of movies do you like to watch, and who is your favorite actor or director?",
+      "promptKoHint": "좋아하는 영화 장르와 그 이유를 3단 뼈대로 말하기",
+      "targetSeconds": 60,
+      "requiredTense": "PRESENT",
+      "recommendedPhrasalVerbIds": ["pv_get_into", "pv_chill_out"],
+      "skeletonHints": {
+        "intro": "Well, to be honest, I'm really into [장르] movies.",
+        "body": "The main reason is that [줄거리/시각효과/긴장감]. Especially...",
+        "conclusion": "So whenever I have free time, watching these movies is totally worth it."
+      }
+    },
+    {
+      "id": "q_movie_2",
+      "topicId": "movie",
+      "type": "ROUTINE",
+      "minStage": 1,
+      "promptEn": "Tell me about your usual routine when you go to see a movie, from before the movie starts to after it ends.",
+      "promptKoHint": "영화 보기 전-중-후 루틴을 시간순으로 설명하기",
+      "targetSeconds": 75,
+      "requiredTense": "PRESENT",
+      "recommendedPhrasalVerbIds": ["pv_check_out", "pv_wind_down"],
+      "skeletonHints": {
+        "intro": "When I go to the theater, I have a pretty simple routine.",
+        "body": "First, I book tickets online and grab [간식]. After the movie, I usually...",
+        "conclusion": "It's a great way for me to wind down on the weekend."
+      }
+    },
+    {
+      "id": "q_movie_3",
+      "topicId": "movie",
+      "type": "PAST_EXPERIENCE",
+      "minStage": 2,
+      "promptEn": "Tell me about a memorable movie you watched recently. What was it about, and why did you like or dislike it?",
+      "promptKoHint": "최근 인상 깊었던 영화 경험을 끝까지 과거 시제로 말하기",
+      "targetSeconds": 90,
+      "requiredTense": "PAST",
+      "recommendedPhrasalVerbIds": ["pv_turn_out", "pv_end_up"],
+      "skeletonHints": {
+        "intro": "Come to think of it, I watched a really memorable movie last month.",
+        "body": "I didn't expect much at first, but it turned out to be [평가]. The plot had...",
+        "conclusion": "I ended up recommending it to all my friends."
+      }
+    },
+    {
+      "id": "q_park_1",
+      "topicId": "park",
+      "type": "DESCRIPTION",
+      "minStage": 1,
+      "promptEn": "Describe your favorite park in your neighborhood. What does it look like, and what facilities does it have?",
+      "promptKoHint": "자주 가는 공원의 풍경과 시설 묘사하기",
+      "targetSeconds": 60,
+      "requiredTense": "PRESENT",
+      "recommendedPhrasalVerbIds": ["pv_chill_out", "pv_clear_my_head"],
+      "skeletonHints": {
+        "intro": "My favorite park is located about [거리] from my house.",
+        "body": "It's super well-maintained and has a long walking trail, benches, and...",
+        "conclusion": "It's my go-to spot whenever I want to clear my head."
+      }
+    },
+    {
+      "id": "q_park_2",
+      "topicId": "park",
+      "type": "ROUTINE",
+      "minStage": 1,
+      "promptEn": "What do you usually do when you visit the park, and who do you usually go with?",
+      "promptKoHint": "공원에서 주로 하는 활동과 동행인 설명하기",
+      "targetSeconds": 75,
+      "requiredTense": "PRESENT",
+      "recommendedPhrasalVerbIds": ["pv_work_out", "pv_wind_down"],
+      "skeletonHints": {
+        "intro": "I usually go to the park either alone to work out or with [동행인].",
+        "body": "On weekdays, I mostly jog or stroll around. On weekends, we grab coffee and...",
+        "conclusion": "Spending time there really helps me relieve stress."
+      }
+    },
+    {
+      "id": "q_park_3",
+      "topicId": "park",
+      "type": "PAST_EXPERIENCE",
+      "minStage": 2,
+      "promptEn": "Tell me about a memorable or unexpected experience you had at a park.",
+      "promptKoHint": "공원에서 겪은 예상치 못한 과거 에피소드 (과거 시제 유지)",
+      "targetSeconds": 90,
+      "requiredTense": "PAST",
+      "recommendedPhrasalVerbIds": ["pv_come_across", "pv_end_up"],
+      "skeletonHints": {
+        "intro": "I remember one unforgettable afternoon at the park last [계절].",
+        "body": "I was just walking along the trail when suddenly [사건 발생]...",
+        "conclusion": "Long story short, we ended up [결말], and it became a funny memory."
+      }
+    },
+    {
+      "id": "q_cafe_1",
+      "topicId": "cafe",
+      "type": "DESCRIPTION",
+      "minStage": 1,
+      "promptEn": "Describe your favorite cafe. Where is it located, and what makes its atmosphere special?",
+      "promptKoHint": "최애 카페의 위치, 인테리어, 분위기 묘사하기",
+      "targetSeconds": 60,
+      "requiredTense": "PRESENT",
+      "recommendedPhrasalVerbIds": ["pv_chill_out", "pv_come_across"],
+      "skeletonHints": {
+        "intro": "There's a really cozy cafe I came across near [장소].",
+        "body": "The interior is spacious with warm lighting, and their signature drink is...",
+        "conclusion": "That's why I love chilling out there on weekend mornings."
+      }
+    },
+    {
+      "id": "q_cafe_2",
+      "topicId": "cafe",
+      "type": "ROUTINE",
+      "minStage": 1,
+      "promptEn": "How often do you go to cafes, and what do you typically do while you are there?",
+      "promptKoHint": "카페 방문 빈도와 카페에서 보내는 시간 묘사하기",
+      "targetSeconds": 75,
+      "requiredTense": "PRESENT",
+      "recommendedPhrasalVerbIds": ["pv_catch_up_on", "pv_wind_down"],
+      "skeletonHints": {
+        "intro": "I'd say I visit a cafe at least [빈도] times a week.",
+        "body": "When I go alone, I usually catch up on reading or just people-watch. With friends...",
+        "conclusion": "For me, a good cafe is like a second living room."
+      }
+    },
+    {
+      "id": "q_cafe_3",
+      "topicId": "cafe",
+      "type": "PAST_EXPERIENCE",
+      "minStage": 2,
+      "promptEn": "Tell me about the last time you visited a new cafe. How did you find it, and how was your experience?",
+      "promptKoHint": "최근 새로 가본 카페 경험 (과거 시제 유지)",
+      "targetSeconds": 90,
+      "requiredTense": "PAST",
+      "recommendedPhrasalVerbIds": ["pv_check_out", "pv_turn_out"],
+      "skeletonHints": {
+        "intro": "Just last weekend, I decided to check out a new cafe I saw online.",
+        "body": "When I arrived, it was packed, so I had to wait. However, the coffee turned out to be...",
+        "conclusion": "Overall, it was totally worth the wait, and I'll definitely go back."
+      }
+    },
+    {
+      "id": "q_music_1",
+      "topicId": "music",
+      "type": "DESCRIPTION",
+      "minStage": 1,
+      "promptEn": "What kind of music do you enjoy listening to, and who is your favorite artist?",
+      "promptKoHint": "좋아하는 음악 스타일과 아티스트 소개하기",
+      "targetSeconds": 60,
+      "requiredTense": "PRESENT",
+      "recommendedPhrasalVerbIds": ["pv_get_into", "pv_wind_down"],
+      "skeletonHints": {
+        "intro": "Well, I listen to different genres depending on my mood, but I'm really into [장르/아티스트].",
+        "body": "Their lyrics are meaningful, and the melody is super soothing / catchy.",
+        "conclusion": "Listening to their songs always puts me in a good mood."
+      }
+    },
+    {
+      "id": "q_music_2",
+      "topicId": "music",
+      "type": "ROUTINE",
+      "minStage": 1,
+      "promptEn": "When and where do you usually listen to music, and what device do you use?",
+      "promptKoHint": "언제 어디서 어떤 기기로 음악을 듣는지 (출퇴근/조깅 연결)",
+      "targetSeconds": 75,
+      "requiredTense": "PRESENT",
+      "recommendedPhrasalVerbIds": ["pv_work_out", "pv_clear_my_head"],
+      "skeletonHints": {
+        "intro": "Music is a huge part of my daily routine, especially during my commute and workouts.",
+        "body": "I use my smartphone and wireless earbuds. When I work out, I play upbeat tracks...",
+        "conclusion": "Honestly, I can't imagine getting through my day without my playlists."
+      }
+    },
+    {
+      "id": "q_music_3",
+      "topicId": "music",
+      "type": "PAST_EXPERIENCE",
+      "minStage": 2,
+      "promptEn": "Tell me about a time when you discovered a great song or went to a memorable live performance.",
+      "promptKoHint": "좋은 노래를 우연히 발견했거나 라이브를 본 과거 경험",
+      "targetSeconds": 90,
+      "requiredTense": "PAST",
+      "recommendedPhrasalVerbIds": ["pv_come_across", "pv_end_up"],
+      "skeletonHints": {
+        "intro": "Come to think of it, a few months ago I randomly came across an amazing song.",
+        "body": "I was sitting in a cafe when I heard this catchy melody playing in the background...",
+        "conclusion": "I ended up listening to it on repeat for the entire week."
+      }
+    },
+    {
+      "id": "q_bicycle_1",
+      "topicId": "bicycle",
+      "type": "DESCRIPTION",
+      "minStage": 1,
+      "promptEn": "Tell me about where you usually ride your bicycle and what the scenery looks like along the route.",
+      "promptKoHint": "자전거 타는 코스와 주변 풍경 묘사하기",
+      "targetSeconds": 60,
+      "requiredTense": "PRESENT",
+      "recommendedPhrasalVerbIds": ["pv_clear_my_head", "pv_work_out"],
+      "skeletonHints": {
+        "intro": "I usually ride my bike along the dedicated bike lane near [장소].",
+        "body": "The path is super flat and well-maintained, and you can feel a nice breeze...",
+        "conclusion": "It's the perfect route to work out and clear my head at the same time."
+      }
+    },
+    {
+      "id": "q_bicycle_2",
+      "topicId": "bicycle",
+      "type": "ROUTINE",
+      "minStage": 1,
+      "promptEn": "How often do you ride a bike, and what do you need to prepare before going for a ride?",
+      "promptKoHint": "자전거 타는 빈도와 사전 준비 루틴 설명하기",
+      "targetSeconds": 75,
+      "requiredTense": "PRESENT",
+      "recommendedPhrasalVerbIds": ["pv_check_out", "pv_wind_down"],
+      "skeletonHints": {
+        "intro": "Whenever the weather is nice, I try to ride my bike on weekends.",
+        "body": "Before heading out, I always check out the weather forecast, grab a helmet and water...",
+        "conclusion": "Riding at my own pace really helps me relieve stress from work."
+      }
+    },
+    {
+      "id": "q_bicycle_3",
+      "topicId": "bicycle",
+      "type": "PAST_EXPERIENCE",
+      "minStage": 2,
+      "promptEn": "Tell me about a memorable or challenging experience you had while riding a bicycle.",
+      "promptKoHint": "자전거 타다 겪은 기억에 남는/힘들었던 과거 일화",
+      "targetSeconds": 90,
+      "requiredTense": "PAST",
+      "recommendedPhrasalVerbIds": ["pv_end_up", "pv_turn_out"],
+      "skeletonHints": {
+        "intro": "I had a pretty tough but memorable bike ride last [계절].",
+        "body": "I planned to ride for just an hour, but I took a wrong turn / the wind was strong...",
+        "conclusion": "I was exhausted, yet it turned out to be a great sense of achievement."
+      }
+    },
+    {
+      "id": "q_jogging_1",
+      "topicId": "jogging",
+      "type": "DESCRIPTION",
+      "minStage": 1,
+      "promptEn": "Where do you usually go jogging, and what do you like most about jogging there?",
+      "promptKoHint": "주로 조깅하는 장소와 그곳의 장점 묘사하기",
+      "targetSeconds": 60,
+      "requiredTense": "PRESENT",
+      "recommendedPhrasalVerbIds": ["pv_work_out", "pv_clear_my_head"],
+      "skeletonHints": {
+        "intro": "I usually go jogging at the park / trail right near my apartment.",
+        "body": "What I love most is the fresh air and the smooth running track. Plus, seeing other runners...",
+        "conclusion": "It makes breaking a sweat feel super refreshing."
+      }
+    },
+    {
+      "id": "q_jogging_2",
+      "topicId": "jogging",
+      "type": "ROUTINE",
+      "minStage": 1,
+      "promptEn": "Describe your jogging routine. How long do you run, and what do you do before and after jogging?",
+      "promptKoHint": "조깅 전 스트레칭-러닝-후 마무리 루틴 설명하기",
+      "targetSeconds": 75,
+      "requiredTense": "PRESENT",
+      "recommendedPhrasalVerbIds": ["pv_get_into", "pv_wind_down"],
+      "skeletonHints": {
+        "intro": "I got into jogging seriously to build up my stamina and stay fit.",
+        "body": "First, I do a quick warm-up and turn on upbeat music. Then I run for about [시간/거리]...",
+        "conclusion": "After a hot shower, I feel completely recharged."
+      }
+    },
+    {
+      "id": "q_jogging_3",
+      "topicId": "jogging",
+      "type": "PAST_EXPERIENCE",
+      "minStage": 2,
+      "promptEn": "Tell me about how you first started jogging, or a memorable run you completed recently.",
+      "promptKoHint": "조깅을 처음 시작한 계기 또는 최근 인상적인 러닝 경험 (과거 시제)",
+      "targetSeconds": 90,
+      "requiredTense": "PAST",
+      "recommendedPhrasalVerbIds": ["pv_get_into", "pv_turn_out"],
+      "skeletonHints": {
+        "intro": "Actually, I used to hate running, so how I got into it is kind of funny.",
+        "body": "A while ago, I felt out of shape and decided to try a short 3km run...",
+        "conclusion": "At first it was tough, but it turned out to be my favorite hobby."
+      }
+    },
+    {
+      "id": "q_walking_1",
+      "topicId": "walking",
+      "type": "DESCRIPTION",
+      "minStage": 1,
+      "promptEn": "Where is your favorite place to go for a walk? Describe the area in detail.",
+      "promptKoHint": "걷기 좋은 최애 산책 코스 묘사하기",
+      "targetSeconds": 60,
+      "requiredTense": "PRESENT",
+      "recommendedPhrasalVerbIds": ["pv_wind_down", "pv_clear_my_head"],
+      "skeletonHints": {
+        "intro": "My favorite spot for a walk is the scenic route along [장소].",
+        "body": "It's lined with trees and cute little cafes, and in the evening it's super peaceful.",
+        "conclusion": "Taking a stroll there is the easiest way to clear my head."
+      }
+    },
+    {
+      "id": "q_walking_2",
+      "topicId": "walking",
+      "type": "ROUTINE",
+      "minStage": 1,
+      "promptEn": "When do you usually go walking, and what do you like to do while walking?",
+      "promptKoHint": "언제 주로 걷는지, 걸으면서 하는 일(음악, 생각 정리 등) 설명하기",
+      "targetSeconds": 75,
+      "requiredTense": "PRESENT",
+      "recommendedPhrasalVerbIds": ["pv_wind_down", "pv_come_across"],
+      "skeletonHints": {
+        "intro": "I usually go for a 30-minute walk right after dinner.",
+        "body": "Since it's a low-impact exercise, I like to listen to soothing music or chat with...",
+        "conclusion": "Sometimes I even come across new shops in my neighborhood."
+      }
+    },
+    {
+      "id": "q_walking_3",
+      "topicId": "walking",
+      "type": "PAST_EXPERIENCE",
+      "minStage": 2,
+      "promptEn": "Tell me about a particularly enjoyable walk you took recently. Where did you go and what happened?",
+      "promptKoHint": "최근에 가장 기분 좋았던 산책 경험 (과거 시제 유지)",
+      "targetSeconds": 90,
+      "requiredTense": "PAST",
+      "recommendedPhrasalVerbIds": ["pv_come_across", "pv_end_up"],
+      "skeletonHints": {
+        "intro": "Last weekend, the weather was way too nice to stay indoors, so I went for a long walk.",
+        "body": "I decided to explore a different path and came across [발견한 것]...",
+        "conclusion": "I ended up walking for over an hour, and it really refreshed my mood."
+      }
+    },
+    {
+      "id": "q_staycation_1",
+      "topicId": "staycation",
+      "type": "DESCRIPTION",
+      "minStage": 1,
+      "promptEn": "Why do you enjoy spending your vacation at home instead of traveling somewhere?",
+      "promptKoHint": "여행 대신 집 휴가(Staycation)를 선호하는 이유 설명하기",
+      "targetSeconds": 60,
+      "requiredTense": "PRESENT",
+      "recommendedPhrasalVerbIds": ["pv_chill_out", "pv_catch_up_on"],
+      "skeletonHints": {
+        "intro": "Well, to be honest, I love staycations because there's zero hassle.",
+        "body": "Traveling can be exhausting with crowds and planning. At home, I can just chill out and...",
+        "conclusion": "It's honestly the best way to recharge my batteries."
+      }
+    },
+    {
+      "id": "q_staycation_2",
+      "topicId": "staycation",
+      "type": "ROUTINE",
+      "minStage": 1,
+      "promptEn": "What does a typical day look like when you take a vacation at home?",
+      "promptKoHint": "집 휴가 하루 루틴을 시간대별로 설명하기 (영화·음악·배달 연결)",
+      "targetSeconds": 75,
+      "requiredTense": "PRESENT",
+      "recommendedPhrasalVerbIds": ["pv_catch_up_on", "pv_chill_out"],
+      "skeletonHints": {
+        "intro": "On a typical staycation day, I don't set an alarm at all.",
+        "body": "First, I catch up on sleep. In the afternoon, I order in my favorite food and binge-watch...",
+        "conclusion": "Just lounging around with no schedule feels like heaven."
+      }
+    },
+    {
+      "id": "q_staycation_3",
+      "topicId": "staycation",
+      "type": "PAST_EXPERIENCE",
+      "minStage": 2,
+      "promptEn": "Tell me about the last staycation you had. What did you do, and did anything unexpected happen?",
+      "promptKoHint": "가장 최근 집에서 보낸 휴가 경험 (과거 시제 일관성)",
+      "targetSeconds": 90,
+      "requiredTense": "PAST",
+      "recommendedPhrasalVerbIds": ["pv_end_up", "pv_turn_out"],
+      "skeletonHints": {
+        "intro": "During the last long weekend, I originally thought about going out, but I stayed home.",
+        "body": "I caught up on a few movies and ordered in some great food. Suddenly...",
+        "conclusion": "Long story short, it turned out to be the most relaxing break I've had all year."
+      }
+    }
+  ]
+}

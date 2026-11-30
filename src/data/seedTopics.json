@@ -497,6 +497,390 @@
         "body": "I caught up on a few movies and ordered in some great food. Suddenly...",
         "conclusion": "Long story short, it turned out to be the most relaxing break I've had all year."
       }
+    },
+    {
+      "id": "q_movie_4",
+      "topicId": "movie",
+      "type": "ROLEPLAY_ASK",
+      "minStage": 3,
+      "promptEn": "I also enjoy watching movies. Call the local movie theater and ask three or four questions about a new movie, showtimes, and ticket discounts.",
+      "promptKoHint": "극장에 전화해 신작 상영 시간·좌석·할인 혜택 3~4가지 질문하기 (11번)",
+      "targetSeconds": 75,
+      "requiredTense": "PRESENT",
+      "recommendedPhrasalVerbIds": ["pv_check_out", "pv_get_into"],
+      "skeletonHints": {
+        "intro": "Hi there, I'm calling because I'd love to check out the new sci-fi movie tonight.",
+        "body": "First, could you tell me the evening showtimes? Also, I was wondering if there are any credit card discounts...",
+        "conclusion": "Thanks a lot for your help! I'll book my tickets right away."
+      }
+    },
+    {
+      "id": "q_movie_5",
+      "topicId": "movie",
+      "type": "ROLEPLAY_PROBLEM",
+      "minStage": 3,
+      "promptEn": "You promised to watch a movie with your friend tonight, but something urgent came up and you can't make it. Call your friend, explain the situation, and suggest two alternatives.",
+      "promptKoHint": "영화 약속 취소 사과 + 원인은 과거 시제로 설명 + 대안 2가지 제시 (12번)",
+      "targetSeconds": 90,
+      "requiredTense": "MIXED",
+      "recommendedPhrasalVerbIds": ["pv_work_out", "pv_end_up"],
+      "skeletonHints": {
+        "intro": "Hey, I'm so sorry, but an urgent task came up at work and I ended up working late.",
+        "body": "Instead, how about we watch it this Saturday afternoon? If that doesn't work out, we could binge-watch a movie at my place on Sunday—popcorn's on me!",
+        "conclusion": "Again, I'm really sorry. Let me know which option works best for you!"
+      }
+    },
+    {
+      "id": "q_movie_6",
+      "topicId": "movie",
+      "type": "COMPARISON_ISSUE",
+      "minStage": 4,
+      "promptEn": "How has the way people watch movies changed compared to the past? Compare going to movie theaters with using streaming platforms.",
+      "promptKoHint": "과거 극장 관람(used to) vs 현재 OTT 스트리밍(nowadays) 트렌드 비교 (14~15번)",
+      "targetSeconds": 90,
+      "requiredTense": "MIXED",
+      "recommendedPhrasalVerbIds": ["pv_chill_out", "pv_catch_up_on"],
+      "skeletonHints": {
+        "intro": "Compared to the past, the way people enjoy movies has changed dramatically.",
+        "body": "Back in the day, people used to line up at theaters. Nowadays, most people chill out at home and catch up on movies via Netflix.",
+        "conclusion": "Overall, streaming is super convenient, though theaters still have unbeatable sound and screens."
+      }
+    },
+    {
+      "id": "q_park_4",
+      "topicId": "park",
+      "type": "ROLEPLAY_ASK",
+      "minStage": 3,
+      "promptEn": "You want to visit a famous national park this weekend. Call the park information center and ask three or four questions about opening hours, parking, and walking trails.",
+      "promptKoHint": "공원 안내소에 전화해 운영 시간·주차·산책 코스 난이도 질문하기 (11번)",
+      "targetSeconds": 75,
+      "requiredTense": "PRESENT",
+      "recommendedPhrasalVerbIds": ["pv_check_out", "pv_clear_my_head"],
+      "skeletonHints": {
+        "intro": "Hello, I'm planning to check out your park this Saturday, so I have a few quick questions.",
+        "body": "First, what time does the park open, and is parking free? Also, I was wondering if the main walking trail is beginner-friendly...",
+        "conclusion": "Thank you so much for the info! Have a great day."
+      }
+    },
+    {
+      "id": "q_park_5",
+      "topicId": "park",
+      "type": "ROLEPLAY_PROBLEM",
+      "minStage": 3,
+      "promptEn": "You planned a picnic at the park with your friend today, but it suddenly started pouring rain. Call your friend, explain the problem, and offer two alternative plans.",
+      "promptKoHint": "갑작스러운 폭우로 공원 피크닉 불가 상황 설명 + 실내 대안 2가지 제시 (12번)",
+      "targetSeconds": 90,
+      "requiredTense": "MIXED",
+      "recommendedPhrasalVerbIds": ["pv_work_out", "pv_chill_out"],
+      "skeletonHints": {
+        "intro": "Hey! Did you look outside? It suddenly started pouring, so our park picnic won't work out today.",
+        "body": "Instead, how about we chill out at that spacious new cafe nearby? Or we could postpone the picnic to next Sunday when it's sunny.",
+        "conclusion": "Let me know what you prefer before I leave home!"
+      }
+    },
+    {
+      "id": "q_park_6",
+      "topicId": "park",
+      "type": "COMPARISON_ISSUE",
+      "minStage": 4,
+      "promptEn": "How have public parks in your country changed over the years? What facilities or programs do parks offer nowadays compared to the past?",
+      "promptKoHint": "과거의 단순한 공원 vs 최근 잘 관리된 친환경·운동 시설 공원 비교 (14~15번)",
+      "targetSeconds": 90,
+      "requiredTense": "MIXED",
+      "recommendedPhrasalVerbIds": ["pv_work_out", "pv_wind_down"],
+      "skeletonHints": {
+        "intro": "Well, public parks in Korea have improved a lot over the last decade.",
+        "body": "In the past, parks used to be small with just a few benches. Nowadays, they are super well-maintained with bike lanes, outdoor gyms to work out, and pet zones.",
+        "conclusion": "Overall, parks have become essential places for city residents to wind down."
+      }
+    },
+    {
+      "id": "q_cafe_4",
+      "topicId": "cafe",
+      "type": "ROLEPLAY_ASK",
+      "minStage": 3,
+      "promptEn": "A new dessert cafe just opened in your neighborhood. Call the cafe and ask three or four questions about their menu, seating, and Wi-Fi availability.",
+      "promptKoHint": "새로 오픈한 카페에 전화해 대표 메뉴·콘센트/와이파이·영업시간 문의하기 (11번)",
+      "targetSeconds": 75,
+      "requiredTense": "PRESENT",
+      "recommendedPhrasalVerbIds": ["pv_check_out", "pv_chill_out"],
+      "skeletonHints": {
+        "intro": "Hi, I saw your new cafe online and I'd love to check it out this afternoon.",
+        "body": "Could you tell me what your signature drink is? Also, I was wondering if you have free Wi-Fi and power outlets so I can chill out with my laptop...",
+        "conclusion": "Awesome, thanks so much! I'll stop by around 2 PM."
+      }
+    },
+    {
+      "id": "q_cafe_5",
+      "topicId": "cafe",
+      "type": "ROLEPLAY_PROBLEM",
+      "minStage": 3,
+      "promptEn": "You just got home after visiting a cafe and realized you left your wireless earbuds on the table. Call the cafe staff, describe what happened, and discuss two ways to get them back.",
+      "promptKoHint": "카페에 이어폰을 두고 온 상황(과거 시제) 설명 + 찾는 방법 대안 2가지 제시 (12번)",
+      "targetSeconds": 90,
+      "requiredTense": "MIXED",
+      "recommendedPhrasalVerbIds": ["pv_end_up", "pv_work_out"],
+      "skeletonHints": {
+        "intro": "Hi, I was sitting near the window about an hour ago, and I think I ended up leaving my white earbuds on the table.",
+        "body": "If you find them, could you hold onto them at the counter so I can pick them up tonight? Or if you close early, I can come by tomorrow morning right when you open.",
+        "conclusion": "Here is my phone number—please give me a quick call if they turn up!"
+      }
+    },
+    {
+      "id": "q_cafe_6",
+      "topicId": "cafe",
+      "type": "COMPARISON_ISSUE",
+      "minStage": 4,
+      "promptEn": "Tell me about the cafe culture in your country. How have cafes and the reasons people visit them changed from the past to today?",
+      "promptKoHint": "과거 단순 커피 마시는 곳 vs 현재 공부·업무·키오스크 등 카페 문화 변화 비교 (14~15번)",
+      "targetSeconds": 90,
+      "requiredTense": "MIXED",
+      "recommendedPhrasalVerbIds": ["pv_catch_up_on", "pv_chill_out"],
+      "skeletonHints": {
+        "intro": "Speaking of cafe culture, cafes in Korea have evolved into much more than just coffee shops.",
+        "body": "Years ago, people used to drop by just to chat briefly. However, nowadays people spend hours catching up on work, ordering via mobile apps, or chilling out in themed cafes.",
+        "conclusion": "At the end of the day, cafes have become a huge part of our daily lifestyle."
+      }
+    },
+    {
+      "id": "q_music_4",
+      "topicId": "music",
+      "type": "ROLEPLAY_ASK",
+      "minStage": 3,
+      "promptEn": "Your favorite artist is holding a live concert next month. Call the ticket office and ask three or four questions about ticket prices, seat availability, and refund policies.",
+      "promptKoHint": "콘서트 예매처에 전화해 티켓 가격·잔여 좌석·환불 규정 질문하기 (11번)",
+      "targetSeconds": 75,
+      "requiredTense": "PRESENT",
+      "recommendedPhrasalVerbIds": ["pv_get_into", "pv_check_out"],
+      "skeletonHints": {
+        "intro": "Hello, I'm calling because I'm really into this band and want to check out their concert next month.",
+        "body": "First, are there still two seats available together? Also, I was wondering how much VIP tickets cost and what the cancellation policy is...",
+        "conclusion": "Got it, thank you so much for checking that for me!"
+      }
+    },
+    {
+      "id": "q_music_5",
+      "topicId": "music",
+      "type": "ROLEPLAY_PROBLEM",
+      "minStage": 3,
+      "promptEn": "You borrowed your friend's expensive headphones to listen to music, and one side suddenly stopped working. Call your friend, apologize, and suggest two solutions.",
+      "promptKoHint": "빌린 헤드폰 고장 사과(과거 시제) + 수리 또는 새 제품 변상 대안 2가지 제시 (12번)",
+      "targetSeconds": 90,
+      "requiredTense": "MIXED",
+      "recommendedPhrasalVerbIds": ["pv_turn_out", "pv_work_out"],
+      "skeletonHints": {
+        "intro": "Hey, I feel terrible saying this, but while I was listening to music, the left side of your headphones suddenly stopped working.",
+        "body": "First, I can take them to the official service center tomorrow and pay for the repair. Or if it turns out to be unfixable, I'll buy you the exact same model right away.",
+        "conclusion": "Again, I'm so sorry about this. Let me know what works best for you."
+      }
+    },
+    {
+      "id": "q_music_6",
+      "topicId": "music",
+      "type": "COMPARISON_ISSUE",
+      "minStage": 4,
+      "promptEn": "How has the way people listen to music changed from when you were young to now? Discuss the devices and platforms people use.",
+      "promptKoHint": "어릴 적 CD/MP3 플레이어(used to) vs 현재 스마트폰 스트리밍·AI 추천(nowadays) 비교 (14~15번)",
+      "targetSeconds": 90,
+      "requiredTense": "MIXED",
+      "recommendedPhrasalVerbIds": ["pv_come_across", "pv_wind_down"],
+      "skeletonHints": {
+        "intro": "The way we listen to music has completely changed compared to when I was a kid.",
+        "body": "Back then, I used to buy CDs or download MP3 files one by one. Nowadays, with wireless earbuds and streaming apps, I easily come across new songs tailored to my taste.",
+        "conclusion": "Overall, technology has made enjoying music anytime to wind down effortless."
+      }
+    },
+    {
+      "id": "q_bicycle_4",
+      "topicId": "bicycle",
+      "type": "ROLEPLAY_ASK",
+      "minStage": 3,
+      "promptEn": "You want to rent a bicycle near the river this weekend. Call the bike rental shop and ask three or four questions about rental rates, helmet rentals, and operating hours.",
+      "promptKoHint": "자전거 대여소에 전화해 시간당 요금·헬멧 대여·반납 시간 질문하기 (11번)",
+      "targetSeconds": 75,
+      "requiredTense": "PRESENT",
+      "recommendedPhrasalVerbIds": ["pv_check_out", "pv_work_out"],
+      "skeletonHints": {
+        "intro": "Hi there, I'm hoping to ride along the river this Sunday, so I'd like to ask about your bike rentals.",
+        "body": "How much does it cost per hour, and do you provide helmets for free? Also, I was wondering what time I need to return the bike...",
+        "conclusion": "Sounds great! Thanks for your help, and see you this weekend."
+      }
+    },
+    {
+      "id": "q_bicycle_5",
+      "topicId": "bicycle",
+      "type": "ROLEPLAY_PROBLEM",
+      "minStage": 3,
+      "promptEn": "While riding a rented bicycle, you got a flat tire far from the rental shop. Call the shop, explain what happened, and discuss two ways to resolve the issue.",
+      "promptKoHint": "대여 자전거 타이어 펑크 상황 설명 + 픽업 요청 또는 근처 수리 후 정산 대안 2가지 제시 (12번)",
+      "targetSeconds": 90,
+      "requiredTense": "MIXED",
+      "recommendedPhrasalVerbIds": ["pv_end_up", "pv_work_out"],
+      "skeletonHints": {
+        "intro": "Hello, I rented a bike from your shop an hour ago, and I ended up getting a flat tire about 3 kilometers away.",
+        "body": "Could someone bring a replacement bike to my location? If that doesn't work out, I saw a repair shop nearby—I can fix it there and bring you the receipt.",
+        "conclusion": "I'll share my exact GPS pin right now. Please let me know what I should do!"
+      }
+    },
+    {
+      "id": "q_bicycle_6",
+      "topicId": "bicycle",
+      "type": "COMPARISON_ISSUE",
+      "minStage": 4,
+      "promptEn": "Compare riding bicycles in the past with today. How have public bike-sharing systems or electric bikes changed how people commute and exercise?",
+      "promptKoHint": "과거 개인 자전거 위주 vs 현재 공공 따릉이·전기자전거·자전거 도로 활성화 비교 (14~15번)",
+      "targetSeconds": 90,
+      "requiredTense": "MIXED",
+      "recommendedPhrasalVerbIds": ["pv_get_into", "pv_clear_my_head"],
+      "skeletonHints": {
+        "intro": "Cycling in cities has changed a ton over the past few years.",
+        "body": "In the past, you had to own and store your own bike. Nowadays, thanks to public bike-sharing apps and e-bikes, anyone can get into cycling for commuting or to clear their head.",
+        "conclusion": "I think this eco-friendly trend will keep growing in the future."
+      }
+    },
+    {
+      "id": "q_jogging_4",
+      "topicId": "jogging",
+      "type": "ROLEPLAY_ASK",
+      "minStage": 3,
+      "promptEn": "You heard your coworker joined a local running crew. Call or talk to your coworker and ask three or four questions about when they meet, how far they run, and how to join.",
+      "promptKoHint": "동료에게 러닝 크루 모임 요일·달리는 거리·초보자 가입 방법 질문하기 (11번)",
+      "targetSeconds": 75,
+      "requiredTense": "PRESENT",
+      "recommendedPhrasalVerbIds": ["pv_get_into", "pv_work_out"],
+      "skeletonHints": {
+        "intro": "Hey! I heard you got into a local running crew recently, and I'm really interested in joining.",
+        "body": "When and where do you guys usually meet to work out? Also, I was wondering what pace you run at and if beginners are welcome...",
+        "conclusion": "That sounds awesome! Count me in for next week's run."
+      }
+    },
+    {
+      "id": "q_jogging_5",
+      "topicId": "jogging",
+      "type": "ROLEPLAY_PROBLEM",
+      "minStage": 3,
+      "promptEn": "You signed up to run a 10K charity race with your friend tomorrow, but you twisted your ankle slightly while warming up today. Call your friend, explain the injury, and suggest two options.",
+      "promptKoHint": "발목 접질림 부상 설명(과거 시제) + 응원하러 가기 또는 걷기 코스로 변경 대안 2가지 제시 (12번)",
+      "targetSeconds": 90,
+      "requiredTense": "MIXED",
+      "recommendedPhrasalVerbIds": ["pv_end_up", "pv_turn_out"],
+      "skeletonHints": {
+        "intro": "Hey, bad news—I went for a light warm-up earlier and ended up twisting my ankle a little.",
+        "body": "I don't think I can run the full 10K tomorrow. However, I can still come cheer for you at the finish line and treat you to brunch, or we could switch to the 3K walking group together.",
+        "conclusion": "Thankfully it turned out not to be serious, but I'm really sorry. Tell me what you think!"
+      }
+    },
+    {
+      "id": "q_jogging_6",
+      "topicId": "jogging",
+      "type": "COMPARISON_ISSUE",
+      "minStage": 4,
+      "promptEn": "Running has become a huge trend among young people recently. How is today's running culture different from the past, and why do you think people are so into it?",
+      "promptKoHint": "과거 혼자 뛰던 조깅 vs 최근 스마트워치 기록·러닝 크루·SNS 인증 트렌드 비교 (14~15번)",
+      "targetSeconds": 90,
+      "requiredTense": "MIXED",
+      "recommendedPhrasalVerbIds": ["pv_get_into", "pv_work_out"],
+      "skeletonHints": {
+        "intro": "Speaking of health trends, running culture has changed completely these days.",
+        "body": "Back in the day, jogging used to be a solo workout. Nowadays, tons of young people get into running crews, track their pace on smartwatches, and share records online.",
+        "conclusion": "Overall, it's a super positive shift because people motivate each other to work out consistently."
+      }
+    },
+    {
+      "id": "q_walking_4",
+      "topicId": "walking",
+      "type": "ROLEPLAY_ASK",
+      "minStage": 3,
+      "promptEn": "You want to book a guided historical walking tour while visiting a new city. Call the tour agency and ask three or four questions about the route, duration, and weather policy.",
+      "promptKoHint": "워킹 투어 여행사에 전화해 소요 시간·코스·우천 시 진행 여부 질문하기 (11번)",
+      "targetSeconds": 75,
+      "requiredTense": "PRESENT",
+      "recommendedPhrasalVerbIds": ["pv_check_out", "pv_come_across"],
+      "skeletonHints": {
+        "intro": "Hi, I came across your downtown walking tour online and I'd like to ask a few questions before booking.",
+        "body": "First, how long does the tour take, and how much walking is involved? Also, what happens if it rains on the day of the tour?",
+        "conclusion": "Perfect, thank you for the clear answers! I'll reserve two spots online."
+      }
+    },
+    {
+      "id": "q_walking_5",
+      "topicId": "walking",
+      "type": "ROLEPLAY_PROBLEM",
+      "minStage": 3,
+      "promptEn": "You offered to walk your neighbor's dog this evening, but your meeting at work is running late. Call your neighbor, explain the delay, and offer two solutions.",
+      "promptKoHint": "야근 회의로 산책 약속 지연 설명 + 1시간 뒤 산책 또는 내일 아침 추가 산책 대안 2가지 제시 (12번)",
+      "targetSeconds": 90,
+      "requiredTense": "MIXED",
+      "recommendedPhrasalVerbIds": ["pv_end_up", "pv_work_out"],
+      "skeletonHints": {
+        "intro": "Hi, I'm really sorry, but my team meeting ended up running longer than expected, so I won't be home by 7 PM.",
+        "body": "I can definitely walk Max around 8:30 PM as soon as I get back. Or if that's too late for him, I'd be happy to take him for a long walk tomorrow morning instead.",
+        "conclusion": "Let me know if either option works out for you. Sorry again for the short notice!"
+      }
+    },
+    {
+      "id": "q_walking_6",
+      "topicId": "walking",
+      "type": "COMPARISON_ISSUE",
+      "minStage": 4,
+      "promptEn": "Are cities today better or worse for walking compared to the past? Discuss pedestrian walkways, safety, and how walking habits have changed.",
+      "promptKoHint": "과거 보행 환경 vs 현재 잘 정비된 산책로·만보기 앱 건강 걷기 습관 비교 (14~15번)",
+      "targetSeconds": 90,
+      "requiredTense": "MIXED",
+      "recommendedPhrasalVerbIds": ["pv_clear_my_head", "pv_wind_down"],
+      "skeletonHints": {
+        "intro": "Compared to the past, I think cities today are much friendlier for walking.",
+        "body": "Years ago, sidewalks used to be narrow and crowded with cars. Nowadays, cities build wide river trails and car-free streets, and people use step-counter apps to wind down after work.",
+        "conclusion": "At the end of the day, better walkways make it so much easier to clear my head daily."
+      }
+    },
+    {
+      "id": "q_staycation_4",
+      "topicId": "staycation",
+      "type": "ROLEPLAY_ASK",
+      "minStage": 3,
+      "promptEn": "For your upcoming staycation, you want to rent a home projector to watch movies at home. Call a rental service and ask three or four questions about rental fees, setup, and delivery.",
+      "promptKoHint": "빔프로젝터 대여점에 전화해 대여료·설치 방법·배송 일정 질문하기 (11번)",
+      "targetSeconds": 75,
+      "requiredTense": "PRESENT",
+      "recommendedPhrasalVerbIds": ["pv_chill_out", "pv_check_out"],
+      "skeletonHints": {
+        "intro": "Hello, I'm planning to chill out at home next weekend and want to rent one of your mini projectors.",
+        "body": "Could you tell me the weekend rental fee? Also, is it easy to connect to a smartphone, and do you deliver straight to my apartment?",
+        "conclusion": "Awesome, thanks for the details! I'll place my order today."
+      }
+    },
+    {
+      "id": "q_staycation_5",
+      "topicId": "staycation",
+      "type": "ROLEPLAY_PROBLEM",
+      "minStage": 3,
+      "promptEn": "During your staycation, you ordered food for delivery, but the restaurant sent the completely wrong menu. Call the restaurant, explain the mistake politely, and suggest two ways to fix it.",
+      "promptKoHint": "배달 오배송 상황 설명(과거 시제) + 재배달 또는 차액 환불/쿠폰 대안 2가지 제시 (12번)",
+      "targetSeconds": 90,
+      "requiredTense": "MIXED",
+      "recommendedPhrasalVerbIds": ["pv_turn_out", "pv_work_out"],
+      "skeletonHints": {
+        "intro": "Hi, I just received my delivery order, and it turned out to be someone else's pasta instead of what I ordered.",
+        "body": "Could you send a driver with my original order as soon as possible? Or if the kitchen is too busy right now, I can keep this dish if you refund the price difference.",
+        "conclusion": "Either way works out for me—just let me know how you'd like to handle it!"
+      }
+    },
+    {
+      "id": "q_staycation_6",
+      "topicId": "staycation",
+      "type": "COMPARISON_ISSUE",
+      "minStage": 4,
+      "promptEn": "How have people's vacation preferences changed compared to the past? Why are staycations or relaxing vacations becoming more popular than packed sightseeing trips?",
+      "promptKoHint": "과거 빡빡한 관광 여행(used to) vs 최근 집콕 휴가·호캉스 등 휴식 중심 트렌드 비교 (14~15번)",
+      "targetSeconds": 90,
+      "requiredTense": "MIXED",
+      "recommendedPhrasalVerbIds": ["pv_chill_out", "pv_catch_up_on"],
+      "skeletonHints": {
+        "intro": "Well, people's idea of a good vacation has shifted a lot in recent years.",
+        "body": "In the past, travelers used to pack their schedules with tourist spots. Nowadays, many burned-out workers prefer staycations to chill out, order in, and catch up on rest without any hassle.",
+        "conclusion": "Overall, I think prioritizing real rest over busy schedules is a very healthy change."
+      }
     }
   ]
 }

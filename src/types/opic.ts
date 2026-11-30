@@ -146,6 +146,7 @@ export interface PracticeSession {
   id?: number;
   questionId: string;
   topicId: SurveyCategoryId | (string & {});
+  questionType?: QuestionType;
   createdAt: number;
   durationSec: number;
   targetPhrasalVerbs: string[];
@@ -154,6 +155,88 @@ export interface PracticeSession {
   mimeType: string;
   selfCheckPassed: boolean;
   memo: string;
+  transcript?: string;
+  maxSilenceSec?: number;
+  blindListening?: boolean;
+}
+
+export type RoadmapStepId = 1 | 2 | 3 | 4;
+
+export type QuestionCategoryGroup =
+  | 'ALL'
+  | 'BASIC'
+  | 'PAST'
+  | 'ROLEPLAY'
+  | 'COMPARISON';
+
+export interface ExamPlanSettings {
+  startDate: string; // YYYY-MM-DD
+  targetExamDate: string; // YYYY-MM-DD
+  currentBaseline: EstimatedOpicLevel;
+  targetLevel: EstimatedOpicLevel;
+  dailyGoalSessions: number;
+}
+
+export interface PracticePreset {
+  id: string;
+  topicId?: string;
+  categoryGroup?: QuestionCategoryGroup;
+  questionId?: string;
+  targetSeconds?: 60 | 75 | 90;
+  blindListening?: boolean;
+  stepLabel?: string;
+}
+
+export interface ExitGateCriterion {
+  id: string;
+  labelKo: string;
+  current: number;
+  target: number;
+  unit: string;
+  passed: boolean;
+}
+
+export interface RoadmapStepProgress {
+  stepId: RoadmapStepId;
+  titleKo: string;
+  subtitleKo: string;
+  targetLevelLabel: string;
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  durationDays: number;
+  weekRangeLabel: string;
+  status: 'completed' | 'active' | 'upcoming';
+  actionItemsKo: string[];
+  strategyTipKo: string;
+  criteria: ExitGateCriterion[];
+  completionPercent: number;
+  isGatePassed: boolean;
+  preset: Omit<PracticePreset, 'id'>;
+}
+
+export type DailyMissionAction =
+  | { type: 'practice'; preset: Omit<PracticePreset, 'id'> }
+  | { type: 'vocab' }
+  | { type: 'foundations'; subTab: 'words' | 'patterns' }
+  | { type: 'history' };
+
+export interface DailyMissionItem {
+  id: string;
+  badgeKo: string;
+  titleKo: string;
+  descriptionKo: string;
+  durationLabel: string;
+  completed: boolean;
+  ctaLabelKo: string;
+  action: DailyMissionAction;
+}
+
+export interface DailyActivityCell {
+  date: string; // YYYY-MM-DD
+  count: number;
+  passedCount: number;
+  durationSec: number;
+  isToday: boolean;
 }
 
 export type CreatePracticeSessionInput = Omit<PracticeSession, 'id' | 'createdAt'> & {

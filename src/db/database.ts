@@ -10,6 +10,11 @@ export class OpicTrainerDatabase extends Dexie {
     this.version(1).stores({
       sessions: '++id, questionId, topicId, createdAt, selfCheckPassed',
     });
+
+    this.version(2).stores({
+      sessions:
+        '++id, questionId, topicId, questionType, createdAt, selfCheckPassed',
+    });
   }
 }
 

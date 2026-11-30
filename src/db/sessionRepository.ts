@@ -1,10 +1,14 @@
-import { SEED_TOPICS } from '../data';
+import { SEED_QUESTIONS, SEED_TOPICS } from '../data';
 import type {
   CreatePracticeSessionInput,
   PracticeSession,
   TopicSessionStats,
 } from '../types/opic';
 import { db } from './database';
+
+const QUESTION_TYPE_BY_ID = new Map(
+  SEED_QUESTIONS.map((q) => [q.id, q.type]),
+);
 
 /**
  * 녹음 연습 세션을 IndexedDB에 저장하고 생성된 ID를 반환합니다.
@@ -14,6 +18,8 @@ export async function saveSession(
 ): Promise<number> {
   const session: Omit<PracticeSession, 'id'> = {
     ...input,
+    questionType:
+      input.questionType ?? QUESTION_TYPE_BY_ID.get(input.questionId),
     createdAt: input.createdAt ?? Date.now(),
   };
 

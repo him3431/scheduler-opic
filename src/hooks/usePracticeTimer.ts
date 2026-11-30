@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export type PracticeTargetSeconds = 60 | 90;
+export type PracticeTargetSeconds = 60 | 75 | 90;
 
 /** 1단계 통과 기준: 45초 이상 연속 발화 */
 export const STAGE1_PASS_SECONDS = 45;

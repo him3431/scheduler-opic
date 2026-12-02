@@ -1,3 +1,5 @@
+import { mirrorLocalKeyToIndexedDb } from './persistenceGuard';
+
 export const DAILY_MISSION_PROGRESS_STORAGE_KEY =
   'opic-al-trainer-daily-mission-progress-v1';
 
@@ -94,14 +96,19 @@ export function saveDailyMissionProgress(
   progress: DailyMissionProgress,
 ): DailyMissionProgress {
   if (typeof window !== 'undefined') {
+    const serialized = JSON.stringify(progress);
     try {
       window.localStorage.setItem(
         DAILY_MISSION_PROGRESS_STORAGE_KEY,
-        JSON.stringify(progress),
+        serialized,
       );
     } catch {
       // 저장 공간 제한 시 조용히 무시
     }
+    void mirrorLocalKeyToIndexedDb(
+      DAILY_MISSION_PROGRESS_STORAGE_KEY,
+      serialized,
+    );
   }
   return progress;
 }

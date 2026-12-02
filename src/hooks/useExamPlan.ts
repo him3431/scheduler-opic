@@ -5,6 +5,7 @@ import {
   createDefaultExamPlan,
   diffDaysYmd,
 } from '../utils/roadmapEngine';
+import { mirrorLocalKeyToIndexedDb } from '../utils/persistenceGuard';
 
 export const EXAM_PLAN_STORAGE_KEY = 'opic-al-trainer-exam-plan-v1';
 export const MEMORIZED_WORDS_STORAGE_KEY = 'opic-al-trainer-memorized-words-v1';
@@ -73,10 +74,9 @@ export function loadExamPlanFromStorage(): ExamPlanSettings {
     const raw = window.localStorage.getItem(EXAM_PLAN_STORAGE_KEY);
     if (!raw) {
       const initial = createDefaultExamPlan();
-      window.localStorage.setItem(
-        EXAM_PLAN_STORAGE_KEY,
-        JSON.stringify(initial),
-      );
+      const serialized = JSON.stringify(initial);
+      window.localStorage.setItem(EXAM_PLAN_STORAGE_KEY, serialized);
+      void mirrorLocalKeyToIndexedDb(EXAM_PLAN_STORAGE_KEY, serialized);
       return initial;
     }
     return sanitizeExamPlan(JSON.parse(raw));
@@ -88,11 +88,13 @@ export function loadExamPlanFromStorage(): ExamPlanSettings {
 export function saveExamPlanToStorage(plan: ExamPlanSettings): ExamPlanSettings {
   const clean = sanitizeExamPlan(plan);
   if (typeof window !== 'undefined') {
+    const serialized = JSON.stringify(clean);
     try {
-      window.localStorage.setItem(EXAM_PLAN_STORAGE_KEY, JSON.stringify(clean));
+      window.localStorage.setItem(EXAM_PLAN_STORAGE_KEY, serialized);
     } catch {
       // 저장 공간 제한 시 무시
     }
+    void mirrorLocalKeyToIndexedDb(EXAM_PLAN_STORAGE_KEY, serialized);
   }
   return clean;
 }

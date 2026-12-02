@@ -12,6 +12,15 @@ import type {
   PracticeSession,
   QuestionType,
 } from '../types/opic';
+import {
+  loadDailyMissionProgress,
+  saveDailyMissionProgress,
+  type DailyMissionProgress,
+} from './dailyMissionProgress';
+import {
+  mirrorAllLocalStateToIndexedDb,
+  syncSessionsMirrorToLocalStorage,
+} from './persistenceGuard';
 
 export interface ExportedPracticeSession {
   questionId: string;
@@ -36,6 +45,7 @@ export interface PracticeBackupPayload {
   examPlan: ExamPlanSettings;
   memorizedWordIds: string[];
   memorizedPatternIds: string[];
+  dailyMissionProgress?: DailyMissionProgress;
   sessions: ExportedPracticeSession[];
 }
 
@@ -112,6 +122,7 @@ export async function exportSessionsToJson(): Promise<number> {
     examPlan: loadExamPlanFromStorage(),
     memorizedWordIds: readStoredIds(MEMORIZED_WORDS_STORAGE_KEY),
     memorizedPatternIds: readStoredIds(MEMORIZED_PATTERNS_STORAGE_KEY),
+    dailyMissionProgress: loadDailyMissionProgress(),
     sessions: sessions.map(toExportedSession),
   };
 
@@ -170,6 +181,47 @@ export async function importSessionsFromJson(
 
   mergeStoredIds(MEMORIZED_WORDS_STORAGE_KEY, record.memorizedWordIds);
   mergeStoredIds(MEMORIZED_PATTERNS_STORAGE_KEY, record.memorizedPatternIds);
+
+  if (
+    typeof record.dailyMissionProgress === 'object' &&
+    record.dailyMissionProgress !== null
+  ) {
+    const dp = record.dailyMissionProgress as Record<string, unknown>;
+    const currentDaily = loadDailyMissionProgress();
+    if (dp.date === currentDaily.date) {
+      const mergedVocab = new Set([
+        ...currentDaily.warmupVocabItems,
+        ...(isStringArray(dp.warmupVocabItems) ? dp.warmupVocabItems : []),
+      ]);
+      const mergedPatterns = new Set([
+        ...currentDaily.warmupPatternItems,
+        ...(isStringArray(dp.warmupPatternItems) ? dp.warmupPatternItems : []),
+      ]);
+      const incomingOverrides: Record<string, boolean> = {};
+      if (
+        typeof dp.manualOverrides === 'object' &&
+        dp.manualOverrides !== null &&
+        !Array.isArray(dp.manualOverrides)
+      ) {
+        for (const [k, v] of Object.entries(
+          dp.manualOverrides as Record<string, unknown>,
+        )) {
+          if (typeof v === 'boolean') incomingOverrides[k] = v;
+        }
+      }
+      saveDailyMissionProgress({
+        date: currentDaily.date,
+        warmupVocabItems: Array.from(mergedVocab),
+        warmupPatternItems: Array.from(mergedPatterns),
+        reviewCompleted:
+          currentDaily.reviewCompleted || Boolean(dp.reviewCompleted),
+        manualOverrides: {
+          ...currentDaily.manualOverrides,
+          ...incomingOverrides,
+        },
+      });
+    }
+  }
 
   const existingSessions = await db.sessions.toArray();
   const existingKeys = new Set(existingSessions.map(buildDedupeKey));
@@ -239,6 +291,9 @@ export async function importSessionsFromJson(
   if (toInsert.length > 0) {
     await db.sessions.bulkAdd(toInsert);
   }
+
+  await syncSessionsMirrorToLocalStorage();
+  await mirrorAllLocalStateToIndexedDb();
 
   return {
     importedCount: toInsert.length,

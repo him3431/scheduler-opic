@@ -25,6 +25,7 @@ import type {
   SentencePatternCategory,
 } from '../types/opic';
 import { recordDailyWarmupPattern } from '../utils/dailyMissionProgress';
+import { mirrorLocalKeyToIndexedDb } from '../utils/persistenceGuard';
 
 type SubTab = 'words' | 'patterns';
 type StudyMode = 'list' | 'flashcard';
@@ -77,11 +78,13 @@ function loadIdSet(storageKey: string): Set<string> {
 
 function saveIdSet(storageKey: string, ids: Set<string>): void {
   if (typeof window === 'undefined') return;
+  const serialized = JSON.stringify(Array.from(ids));
   try {
-    window.localStorage.setItem(storageKey, JSON.stringify(Array.from(ids)));
+    window.localStorage.setItem(storageKey, serialized);
   } catch {
     // 저장 공간 제한 시 조용히 무시
   }
+  void mirrorLocalKeyToIndexedDb(storageKey, serialized);
 }
 
 function speakEnglish(text: string): void {

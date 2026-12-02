@@ -5,6 +5,7 @@ import type {
   TopicSessionStats,
 } from '../types/opic';
 import { db } from './database';
+import { syncSessionsMirrorToLocalStorage } from '../utils/persistenceGuard';
 
 const QUESTION_TYPE_BY_ID = new Map(
   SEED_QUESTIONS.map((q) => [q.id, q.type]),
@@ -27,6 +28,7 @@ export async function saveSession(
   if (id === undefined) {
     throw new Error('Failed to persist practice session.');
   }
+  void syncSessionsMirrorToLocalStorage();
   return id;
 }
 
@@ -69,7 +71,9 @@ export async function updateSession(
   id: number,
   patch: Partial<Omit<PracticeSession, 'id'>>,
 ): Promise<number> {
-  return db.sessions.update(id, patch);
+  const updated = await db.sessions.update(id, patch);
+  void syncSessionsMirrorToLocalStorage();
+  return updated;
 }
 
 /**
@@ -77,6 +81,7 @@ export async function updateSession(
  */
 export async function deleteSession(id: number): Promise<void> {
   await db.sessions.delete(id);
+  void syncSessionsMirrorToLocalStorage();
 }
 
 /**

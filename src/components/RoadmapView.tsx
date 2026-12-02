@@ -36,6 +36,11 @@ import {
   formatDateYmd,
   formatShortDateKo,
 } from '../utils/roadmapEngine';
+import {
+  loadDailyMissionProgress,
+  setDailyMissionManualOverride,
+  type DailyMissionProgress,
+} from '../utils/dailyMissionProgress';
 
 export interface RoadmapViewProps {
   onNavigateAction: (action: DailyMissionAction) => void;
@@ -67,6 +72,9 @@ export function RoadmapView({ onNavigateAction }: RoadmapViewProps) {
   const [memorizedPatterns, setMemorizedPatterns] = useState<number>(() =>
     loadStoredStringCount(MEMORIZED_PATTERNS_STORAGE_KEY),
   );
+  const [dailyProgress, setDailyProgress] = useState<DailyMissionProgress>(() =>
+    loadDailyMissionProgress(),
+  );
 
   // 시험 일정 설정 패널 열림 상태 및 폼 상태
   const [isEditingPlan, setIsEditingPlan] = useState<boolean>(false);
@@ -87,6 +95,7 @@ export function RoadmapView({ onNavigateAction }: RoadmapViewProps) {
       setMemorizedPatterns(
         loadStoredStringCount(MEMORIZED_PATTERNS_STORAGE_KEY),
       );
+      setDailyProgress(loadDailyMissionProgress());
     } finally {
       setIsLoading(false);
     }
@@ -96,6 +105,20 @@ export function RoadmapView({ onNavigateAction }: RoadmapViewProps) {
     void refreshData();
   }, [refreshData]);
 
+  useEffect(() => {
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshData();
+      }
+    };
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    return () => {
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+    };
+  }, [refreshData]);
+
   const summary = useMemo(
     () =>
       computeRoadmapSummary({
@@ -103,8 +126,20 @@ export function RoadmapView({ onNavigateAction }: RoadmapViewProps) {
         sessions,
         memorizedWordCount: memorizedWords,
         memorizedPatternCount: memorizedPatterns,
+        dailyProgress,
       }),
-    [plan, sessions, memorizedWords, memorizedPatterns],
+    [plan, sessions, memorizedWords, memorizedPatterns, dailyProgress],
+  );
+
+  const handleToggleMissionComplete = useCallback(
+    (missionId: string, currentlyCompleted: boolean) => {
+      const updated = setDailyMissionManualOverride(
+        missionId,
+        !currentlyCompleted,
+      );
+      setDailyProgress(updated);
+    },
+    [],
   );
 
   const [expandedStepId, setExpandedStepId] = useState<RoadmapStepId | null>(
@@ -142,6 +177,8 @@ export function RoadmapView({ onNavigateAction }: RoadmapViewProps) {
   const completedMissionsCount = summary.dailyMissions.filter(
     (m) => m.completed,
   ).length;
+  const nextIncompleteMissionId =
+    summary.dailyMissions.find((m) => !m.completed)?.id ?? null;
   const focusStep =
     summary.steps.find((s) => s.stepId === summary.focusStepId) ??
     summary.steps[0];
@@ -446,26 +483,47 @@ export function RoadmapView({ onNavigateAction }: RoadmapViewProps) {
               }`}
             >
               <div className="flex items-start gap-3">
-                <div
-                  className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleToggleMissionComplete(mission.id, mission.completed)
+                  }
+                  aria-pressed={mission.completed}
+                  aria-label={
                     mission.completed
-                      ? 'border-emerald-500 bg-emerald-500 text-white'
-                      : 'border-slate-300 bg-white text-transparent dark:border-slate-700 dark:bg-slate-900'
+                      ? `${mission.titleKo} 완료 해제`
+                      : `${mission.titleKo} 완료로 체크`
+                  }
+                  title={
+                    mission.completed
+                      ? '클릭하여 완료 해제'
+                      : '클릭하여 수동 완료 체크'
+                  }
+                  className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition active:scale-95 ${
+                    mission.completed
+                      ? 'border-emerald-500 bg-emerald-500 text-white hover:bg-emerald-600'
+                      : 'border-slate-300 bg-white text-transparent hover:border-indigo-400 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-indigo-500'
                   }`}
                 >
                   <Check className="h-3.5 w-3.5" />
-                </div>
+                </button>
 
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-md bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-950/80 dark:text-indigo-300">
+                    <span
+                      className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                        mission.completed
+                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300'
+                          : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/80 dark:text-indigo-300'
+                      }`}
+                    >
                       {mission.badgeKo}
                     </span>
                   </div>
                   <p
                     className={`mt-1 text-sm font-bold leading-snug ${
                       mission.completed
-                        ? 'text-slate-700 dark:text-slate-200'
+                        ? 'text-slate-500 line-through decoration-emerald-500/60 dark:text-slate-400'
                         : 'text-slate-900 dark:text-white'
                     }`}
                   >
@@ -481,7 +539,7 @@ export function RoadmapView({ onNavigateAction }: RoadmapViewProps) {
                 type="button"
                 onClick={() => onNavigateAction(mission.action)}
                 className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition active:scale-[0.98] ${
-                  mission.id === 'mission_practice' && !mission.completed
+                  mission.id === nextIncompleteMissionId
                     ? 'bg-indigo-600 text-white shadow-xs hover:bg-indigo-500'
                     : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
                 }`}

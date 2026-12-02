@@ -24,6 +24,7 @@ import type {
   SentencePattern,
   SentencePatternCategory,
 } from '../types/opic';
+import { recordDailyWarmupPattern } from '../utils/dailyMissionProgress';
 
 type SubTab = 'words' | 'patterns';
 type StudyMode = 'list' | 'flashcard';
@@ -169,8 +170,12 @@ export function FoundationsView({ initialSubTab = 'words' }: FoundationsViewProp
   const toggleMemorizedWord = useCallback((id: string) => {
     setMemorizedWordIds((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+        recordDailyWarmupPattern([`word:${id}`]);
+      }
       return next;
     });
   }, []);
@@ -178,28 +183,40 @@ export function FoundationsView({ initialSubTab = 'words' }: FoundationsViewProp
   const toggleMemorizedPattern = useCallback((id: string) => {
     setMemorizedPatternIds((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+        recordDailyWarmupPattern([`pattern:${id}`]);
+      }
       return next;
     });
   }, []);
 
   const toggleRevealWord = (id: string) => {
+    const willReveal = !revealedWordIds.has(id);
     setRevealedWordIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
+    if (willReveal) {
+      recordDailyWarmupPattern([`word:${id}`]);
+    }
   };
 
   const toggleRevealPattern = (id: string) => {
+    const willReveal = !revealedPatternIds.has(id);
     setRevealedPatternIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
+    if (willReveal) {
+      recordDailyWarmupPattern([`pattern:${id}`]);
+    }
   };
 
   // 필터된 단어 목록
@@ -669,7 +686,10 @@ export function FoundationsView({ initialSubTab = 'words' }: FoundationsViewProp
                     ) : (
                       <button
                         type="button"
-                        onClick={() => setIsCardFlipped(true)}
+                        onClick={() => {
+                          setIsCardFlipped(true);
+                          recordDailyWarmupPattern([`word:${currentFlashWord.id}`]);
+                        }}
                         className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-indigo-500"
                       >
                         <RotateCw className="h-4 w-4" />
@@ -775,7 +795,12 @@ export function FoundationsView({ initialSubTab = 'words' }: FoundationsViewProp
                     ) : (
                       <button
                         type="button"
-                        onClick={() => setIsCardFlipped(true)}
+                        onClick={() => {
+                          setIsCardFlipped(true);
+                          recordDailyWarmupPattern([
+                            `pattern:${currentFlashPattern.id}`,
+                          ]);
+                        }}
                         className="mt-6 inline-flex items-center gap-2 rounded-2xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-emerald-500"
                       >
                         <RotateCw className="h-4 w-4" />

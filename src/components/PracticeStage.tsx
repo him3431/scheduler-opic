@@ -43,6 +43,7 @@ import type {
   SkeletonSlotKey,
 } from '../types/opic';
 import { buildAiEvaluationPrompt } from '../utils/aiPromptBuilder';
+import { markDailyReviewCompleted } from '../utils/dailyMissionProgress';
 import { matchesCategoryGroup } from '../utils/roadmapEngine';
 
 export interface PracticeStageProps {
@@ -490,6 +491,7 @@ export function PracticeStage({ preset = null }: PracticeStageProps) {
     });
     try {
       await navigator.clipboard.writeText(text);
+      markDailyReviewCompleted();
       setPromptCopied(true);
       window.setTimeout(() => setPromptCopied(false), 3000);
     } catch {

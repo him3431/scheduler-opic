@@ -1,4 +1,9 @@
 import { SEED_QUESTIONS, SEED_TOPICS } from '../data';
+import {
+  DAILY_WARMUP_TARGET_ITEMS,
+  createEmptyDailyMissionProgress,
+  type DailyMissionProgress,
+} from './dailyMissionProgress';
 import type {
   DailyActivityCell,
   DailyMissionItem,
@@ -199,9 +204,16 @@ export function computeRoadmapSummary(params: {
   sessions: readonly PracticeSession[];
   memorizedWordCount: number;
   memorizedPatternCount: number;
+  dailyProgress?: DailyMissionProgress;
   now?: Date;
 }): RoadmapSummary {
-  const { plan, sessions, memorizedWordCount, memorizedPatternCount } = params;
+  const {
+    plan,
+    sessions,
+    memorizedWordCount,
+    memorizedPatternCount,
+    dailyProgress,
+  } = params;
   const now = params.now ?? new Date();
   const todayYmd = formatDateYmd(now);
 
@@ -696,18 +708,50 @@ export function computeRoadmapSummary(params: {
     passedQuestionIds,
   );
 
+  const todayProgress =
+    dailyProgress && dailyProgress.date === todayYmd
+      ? dailyProgress
+      : createEmptyDailyMissionProgress(todayYmd);
+
+  const warmupCount = Math.max(
+    todayProgress.warmupVocabItems.length,
+    todayProgress.warmupPatternItems.length,
+  );
+  const autoWarmupCompleted =
+    warmupCount >= DAILY_WARMUP_TARGET_ITEMS || practicedToday;
+  const warmupCompleted =
+    todayProgress.manualOverrides.mission_warmup ?? autoWarmupCompleted;
+
+  const practiceCompleted =
+    todayProgress.manualOverrides.mission_practice ?? isDailyGoalMet;
+
+  const autoReviewCompleted =
+    todayBucket.memoCount >= 1 || todayProgress.reviewCompleted;
+  const reviewCompleted =
+    todayProgress.manualOverrides.mission_review ?? autoReviewCompleted;
+
+  const warmupBadge = warmupCompleted
+    ? '예열 · 완료'
+    : warmupCount > 0
+      ? `예열 · ${Math.min(warmupCount, DAILY_WARMUP_TARGET_ITEMS)}/${DAILY_WARMUP_TARGET_ITEMS} 확인`
+      : '예열 · 5분';
+
   const dailyMissions: DailyMissionItem[] = [
     {
       id: 'mission_warmup',
-      badgeKo: '예열 · 5분',
+      badgeKo: warmupBadge,
       titleKo: warmupTitle,
       descriptionKo:
         focusStepId === 1
-          ? '한글 뜻만 보고 영어 표현이 3초 안에 튀어나오는지 확인하세요.'
-          : '"영어 가리기" 모드를 켜고 입으로 직접 문장 뼈대를 꺼내 보세요.',
+          ? '한글 뜻만 보고 영어 표현이 3초 안에 튀어나오는지 3개 이상 확인하세요.'
+          : '"영어 가리기" 모드를 켜고 입으로 직접 문장 뼈대를 3개 이상 꺼내 보세요.',
       durationLabel: '5분',
-      completed: practicedToday || memorizedPatternCount >= focusStepId * 15,
-      ctaLabelKo: focusStepId === 1 ? '구동사 예열' : '패턴 예열',
+      completed: warmupCompleted,
+      ctaLabelKo: warmupCompleted
+        ? '다시 예열하기'
+        : focusStepId === 1
+          ? '구동사 예열'
+          : '패턴 예열',
       action: warmupAction,
     },
     {
@@ -716,8 +760,8 @@ export function computeRoadmapSummary(params: {
       titleKo: `${focusStep.preset.stepLabel ?? focusStep.titleKo} 실전 녹음 (${goalSessions}세션)`,
       descriptionKo: `추천 문항: "${nextQuestion.promptKoHint}" — 스크립트 없이 끝까지 완주하세요.`,
       durationLabel: '20분',
-      completed: isDailyGoalMet,
-      ctaLabelKo: isDailyGoalMet ? '추가 연습하기' : '바로 훈련 시작',
+      completed: practiceCompleted,
+      ctaLabelKo: practiceCompleted ? '추가 연습하기' : '바로 훈련 시작',
       action: {
         type: 'practice',
         preset: {
@@ -728,12 +772,12 @@ export function computeRoadmapSummary(params: {
     },
     {
       id: 'mission_review',
-      badgeKo: '교정 · 5분',
+      badgeKo: reviewCompleted ? '교정 · 완료' : '교정 · 5분',
       titleKo: '내 녹음 다시 듣기 & 시제 실수 1줄 오답 메모',
       descriptionKo:
         '녹음 직후 STT 자막과 AI 첨삭 프롬프트로 시제 이탈(Tense Drift) 문장을 찾아 3번 반복 발화하세요.',
       durationLabel: '5분',
-      completed: todayBucket.memoCount >= 1,
+      completed: reviewCompleted,
       ctaLabelKo: todayBucket.count > 0 ? '기록 복기하기' : '녹음 후 메모',
       action:
         todayBucket.count > 0

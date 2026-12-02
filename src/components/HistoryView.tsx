@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Award,
+  Check,
   CheckCircle2,
   Clock,
   Download,
@@ -9,19 +10,26 @@ import {
   History,
   Layers,
   Mic,
+  Pencil,
   Sparkles,
   Trash2,
   Upload,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
 import { SEED_PHRASAL_VERBS, SEED_QUESTIONS, SEED_TOPICS } from '../data';
-import { deleteSession, getSessionsLatest } from '../db/sessionRepository';
+import {
+  deleteSession,
+  getSessionsLatest,
+  updateSession,
+} from '../db/sessionRepository';
 import type { PracticeSession, QuestionType } from '../types/opic';
 import {
   exportSessionsToJson,
   importSessionsFromJson,
 } from '../utils/backup';
+import { markDailyReviewCompleted } from '../utils/dailyMissionProgress';
 
 const TOPIC_MAP = new Map(SEED_TOPICS.map((topic) => [topic.id, topic]));
 const QUESTION_MAP = new Map(SEED_QUESTIONS.map((q) => [q.id, q]));
@@ -57,13 +65,14 @@ function formatDateTime(timestamp: number): string {
 
 interface AudioPlayerItemProps {
   audioBlob?: Blob;
+  onPlay?: () => void;
 }
 
 /**
  * Blob에서 생성한 Object URL을 언마운트/교체 시 반드시 revokeObjectURL로 정리하는
  * 메모리 누수 방지 전용 인라인 오디오 플레이어 컴포넌트입니다.
  */
-function AudioPlayerItem({ audioBlob }: AudioPlayerItemProps) {
+function AudioPlayerItem({ audioBlob, onPlay }: AudioPlayerItemProps) {
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -96,6 +105,7 @@ function AudioPlayerItem({ audioBlob }: AudioPlayerItemProps) {
         controls
         src={objectUrl}
         preload="metadata"
+        onPlay={onPlay}
         className="h-9 w-full"
       />
     </div>
@@ -113,6 +123,9 @@ export function HistoryView() {
   const [selectedTopicId, setSelectedTopicId] = useState<string>('ALL');
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [editingMemoId, setEditingMemoId] = useState<number | null>(null);
+  const [draftMemo, setDraftMemo] = useState<string>('');
+  const [savingMemoId, setSavingMemoId] = useState<number | null>(null);
   const [statusBanner, setStatusBanner] = useState<StatusBanner | null>(null);
   const [isTransferring, setIsTransferring] = useState<boolean>(false);
 
@@ -206,6 +219,36 @@ export function HistoryView() {
     if (selectedTopicId === 'ALL') return sessions;
     return sessions.filter((s) => s.topicId === selectedTopicId);
   }, [sessions, selectedTopicId]);
+
+  const handleStartEditMemo = (session: PracticeSession) => {
+    if (session.id === undefined) return;
+    setEditingMemoId(session.id);
+    setDraftMemo(session.memo ?? '');
+  };
+
+  const handleSaveMemo = async (id: number) => {
+    const trimmed = draftMemo.trim();
+    setSavingMemoId(id);
+    setStatusBanner(null);
+    try {
+      await updateSession(id, { memo: trimmed });
+      setSessions((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, memo: trimmed } : item)),
+      );
+      if (trimmed.length > 0) {
+        markDailyReviewCompleted();
+      }
+      setEditingMemoId(null);
+      setDraftMemo('');
+    } catch {
+      setStatusBanner({
+        type: 'error',
+        message: '오답 메모를 저장하는 중 오류가 발생했습니다.',
+      });
+    } finally {
+      setSavingMemoId(null);
+    }
+  };
 
   const handleDelete = async (id: number) => {
     setDeletingId(id);
@@ -557,7 +600,10 @@ export function HistoryView() {
 
                   {/* 인라인 오디오 플레이어 (Object URL cleanup 전용 컴포넌트) */}
                   <div className="mt-3">
-                    <AudioPlayerItem audioBlob={session.audioBlob} />
+                    <AudioPlayerItem
+                      audioBlob={session.audioBlob}
+                      onPlay={() => markDailyReviewCompleted()}
+                    />
                   </div>
 
                   {/* 사용한 구동사 뱃지 */}
@@ -600,13 +646,77 @@ export function HistoryView() {
                     </div>
                   )}
 
-                  {/* 한 줄 메모 */}
-                  {session.memo && (
-                    <div className="mt-3 flex items-start gap-2 rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs leading-relaxed text-slate-700 dark:bg-slate-950/60 dark:text-slate-300">
-                      <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-                      <span>{session.memo}</span>
-                    </div>
-                  )}
+                  {/* 한 줄 오답 메모 (복기 미션 연동 및 인라인 수정) */}
+                  <div className="mt-3">
+                    {sessionId !== undefined && editingMemoId === sessionId ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void handleSaveMemo(sessionId);
+                        }}
+                        className="flex flex-col gap-2 rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 dark:border-indigo-900/60 dark:bg-indigo-950/25 sm:flex-row sm:items-center"
+                      >
+                        <input
+                          type="text"
+                          value={draftMemo}
+                          onChange={(e) => setDraftMemo(e.target.value)}
+                          placeholder="예: went 대신 go라고 말한 부분 3회 재발화 완료"
+                          maxLength={140}
+                          autoFocus
+                          className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                        />
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="submit"
+                            disabled={savingMemoId === sessionId}
+                            className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                            저장
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingMemoId(null);
+                              setDraftMemo('');
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                            취소
+                          </button>
+                        </div>
+                      </form>
+                    ) : session.memo ? (
+                      <div className="flex items-start justify-between gap-2 rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs leading-relaxed text-slate-700 dark:bg-slate-950/60 dark:text-slate-300">
+                        <div className="flex items-start gap-2">
+                          <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                          <span>{session.memo}</span>
+                        </div>
+                        {sessionId !== undefined && (
+                          <button
+                            type="button"
+                            onClick={() => handleStartEditMemo(session)}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/50"
+                          >
+                            <Pencil className="h-3 w-3" />
+                            수정
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      sessionId !== undefined && (
+                        <button
+                          type="button"
+                          onClick={() => handleStartEditMemo(session)}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-slate-300 px-3 py-2 text-xs font-medium text-slate-500 transition hover:border-indigo-400 hover:bg-indigo-50/40 hover:text-indigo-600 dark:border-slate-700 dark:text-slate-400 dark:hover:border-indigo-700 dark:hover:text-indigo-300"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          시제·교정 1줄 오답 메모 추가하기
+                        </button>
+                      )
+                    )}
+                  </div>
                 </article>
               );
             })}

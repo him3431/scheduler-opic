@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Award,
@@ -31,8 +31,10 @@ import type {
   RoadmapStepId,
 } from '../types/opic';
 import {
+  addDaysYmd,
   addMonthsYmd,
   computeRoadmapSummary,
+  diffDaysYmd,
   formatDateYmd,
   formatShortDateKo,
 } from '../utils/roadmapEngine';
@@ -85,6 +87,7 @@ export function RoadmapView({ onNavigateAction }: RoadmapViewProps) {
   const [draftDailyGoal, setDraftDailyGoal] = useState<number>(
     plan.dailyGoalSessions,
   );
+  const startDateInputRef = useRef<HTMLInputElement | null>(null);
 
   const refreshData = useCallback(async () => {
     setIsLoading(true);
@@ -150,17 +153,42 @@ export function RoadmapView({ onNavigateAction }: RoadmapViewProps) {
     setExpandedStepId(summary.focusStepId);
   }, [summary.focusStepId]);
 
-  const handleOpenPlanEditor = () => {
+  const handleOpenPlanEditor = (focusStartDate = false) => {
     setDraftStartDate(plan.startDate);
     setDraftExamDate(plan.targetExamDate);
     setDraftDailyGoal(plan.dailyGoalSessions);
     setIsEditingPlan(true);
+    if (focusStartDate) {
+      window.setTimeout(() => {
+        startDateInputRef.current?.focus();
+      }, 0);
+    }
+  };
+
+  const handleChangeDraftStartDate = (nextStartDate: string) => {
+    setDraftStartDate(nextStartDate);
+    if (nextStartDate && diffDaysYmd(nextStartDate, draftExamDate) < 4) {
+      setDraftExamDate(addMonthsYmd(nextStartDate, 4));
+    }
+  };
+
+  const handleApplyStartDatePreset = (offsetDays: number) => {
+    const today = formatDateYmd(new Date());
+    const nextStart = addDaysYmd(today, offsetDays);
+    handleChangeDraftStartDate(nextStart);
+  };
+
+  const handleApplyNextMondayStart = () => {
+    const now = new Date();
+    const day = now.getDay(); // 0=Sun, 1=Mon, ...
+    const daysUntilMonday = day === 0 ? 1 : 8 - day;
+    handleApplyStartDatePreset(daysUntilMonday);
   };
 
   const handleApplyMonthPreset = (months: number) => {
-    const today = formatDateYmd(new Date());
-    setDraftStartDate(today);
-    setDraftExamDate(addMonthsYmd(today, months));
+    const baseStart = draftStartDate || formatDateYmd(new Date());
+    setDraftStartDate(baseStart);
+    setDraftExamDate(addMonthsYmd(baseStart, months));
   };
 
   const handleSavePlan = (e: React.FormEvent) => {
@@ -172,6 +200,10 @@ export function RoadmapView({ onNavigateAction }: RoadmapViewProps) {
     });
     setIsEditingPlan(false);
   };
+
+  const draftTotalDays = Math.max(4, diffDaysYmd(draftStartDate, draftExamDate));
+  const draftTotalWeeks = Math.max(1, Math.ceil(draftTotalDays / 7));
+  const daysUntilStart = diffDaysYmd(summary.todayYmd, plan.startDate);
 
   const currentLevelIdx = LEVEL_STEPS.indexOf(summary.estimatedReadinessLevel);
   const completedMissionsCount = summary.dailyMissions.filter(
@@ -217,18 +249,31 @@ export function RoadmapView({ onNavigateAction }: RoadmapViewProps) {
             <h2 className="mt-3 text-xl font-extrabold tracking-tight text-white sm:text-2xl">
               IM1 → OPIc AL 완주 플랜
             </h2>
-            <p className="mt-1 text-xs text-indigo-100/90 sm:text-sm">
-              {formatShortDateKo(plan.startDate)} 시작 ·{' '}
+            <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-indigo-100/90 sm:text-sm">
+              <button
+                type="button"
+                onClick={() => handleOpenPlanEditor(true)}
+                title="클릭하여 학습 시작일 변경"
+                className="inline-flex items-center gap-1 rounded-md bg-white/10 px-1.5 py-0.5 font-semibold text-white underline decoration-white/40 underline-offset-2 transition hover:bg-white/20"
+              >
+                {formatShortDateKo(plan.startDate)} 시작
+              </button>
+              {daysUntilStart > 0 && (
+                <span className="rounded-full bg-amber-400/25 px-2 py-0.5 text-[11px] font-semibold text-amber-100 ring-1 ring-amber-300/40">
+                  시작까지 D-{daysUntilStart}
+                </span>
+              )}
+              <span>·</span>
               <strong className="font-semibold text-white">
                 {formatShortDateKo(plan.targetExamDate)} 시험 목표
-              </strong>{' '}
-              ({summary.totalDays}일 여정)
+              </strong>
+              <span>({summary.totalDays}일 여정)</span>
             </p>
           </div>
 
           <button
             type="button"
-            onClick={handleOpenPlanEditor}
+            onClick={() => handleOpenPlanEditor(false)}
             className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-white/20 active:scale-[0.98]"
           >
             <Settings2 className="h-3.5 w-3.5" />
@@ -332,10 +377,71 @@ export function RoadmapView({ onNavigateAction }: RoadmapViewProps) {
           </div>
 
           <form onSubmit={handleSavePlan} className="mt-4 space-y-4">
-            {/* 빠른 기간 프리셋 */}
+            {/* 학습 시작일 & 목표 시험일 직접 선택 */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className="block">
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    학습 시작일
+                  </span>
+                  <input
+                    ref={startDateInputRef}
+                    type="date"
+                    value={draftStartDate}
+                    onChange={(e) => handleChangeDraftStartDate(e.target.value)}
+                    required
+                    className="mt-1 block w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:[color-scheme:dark]"
+                  />
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleApplyStartDatePreset(0)}
+                    className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
+                  >
+                    오늘
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleApplyStartDatePreset(1)}
+                    className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
+                  >
+                    내일
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleApplyNextMondayStart}
+                    className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
+                  >
+                    다음 주 월요일
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block">
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    목표 OPIc 시험일
+                  </span>
+                  <input
+                    type="date"
+                    value={draftExamDate}
+                    min={addDaysYmd(draftStartDate, 4)}
+                    onChange={(e) => setDraftExamDate(e.target.value)}
+                    required
+                    className="mt-1 block w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:[color-scheme:dark]"
+                  />
+                </label>
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  총 <strong className="text-indigo-600 dark:text-indigo-400">{draftTotalDays}일</strong> ({draftTotalWeeks}주) 일정으로 4단계 자동 배분
+                </p>
+              </div>
+            </div>
+
+            {/* 선택한 시작일 기준 빠른 기간 프리셋 */}
             <div>
               <span className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
-                오늘부터 빠른 목표 기간 선택
+                선택한 시작일({formatShortDateKo(draftStartDate)}) 기준 목표 기간 빠르게 맞추기
               </span>
               <div className="mt-2 flex flex-wrap gap-2">
                 {[
@@ -353,35 +459,6 @@ export function RoadmapView({ onNavigateAction }: RoadmapViewProps) {
                   </button>
                 ))}
               </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="block">
-                <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                  학습 시작일
-                </span>
-                <input
-                  type="date"
-                  value={draftStartDate}
-                  onChange={(e) => setDraftStartDate(e.target.value)}
-                  required
-                  className="mt-1 block w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                />
-              </label>
-
-              <label className="block">
-                <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                  목표 OPIc 시험일
-                </span>
-                <input
-                  type="date"
-                  value={draftExamDate}
-                  min={draftStartDate}
-                  onChange={(e) => setDraftExamDate(e.target.value)}
-                  required
-                  className="mt-1 block w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-hidden dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                />
-              </label>
             </div>
 
             <div>

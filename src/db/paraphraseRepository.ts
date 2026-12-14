@@ -5,6 +5,10 @@ import type {
   RepetitionSession,
 } from '../types/paraphrase';
 import { db } from './database';
+import {
+  syncParaphraseChunksMirrorToLocalStorage,
+  syncRepetitionSessionsMirrorToLocalStorage,
+} from '../utils/persistenceGuard';
 
 export async function saveParaphraseChunk(
   input: CreateParaphraseChunkInput,
@@ -25,6 +29,7 @@ export async function saveParaphraseChunk(
   if (id === undefined) {
     throw new Error('Failed to persist paraphrase chunk.');
   }
+  void syncParaphraseChunksMirrorToLocalStorage();
   return id;
 }
 
@@ -43,6 +48,7 @@ export async function incrementParaphraseChunkReview(
     lastReviewedAt: Date.now(),
   };
   await db.paraphraseChunks.update(id, updatedFields);
+  void syncParaphraseChunksMirrorToLocalStorage();
   return {
     ...existing,
     ...updatedFields,
@@ -51,6 +57,7 @@ export async function incrementParaphraseChunkReview(
 
 export async function deleteParaphraseChunk(id: number): Promise<void> {
   await db.paraphraseChunks.delete(id);
+  void syncParaphraseChunksMirrorToLocalStorage();
 }
 
 export async function saveRepetitionSession(
@@ -82,6 +89,7 @@ export async function saveRepetitionSession(
   if (id === undefined) {
     throw new Error('Failed to persist repetition session.');
   }
+  void syncRepetitionSessionsMirrorToLocalStorage();
   return id;
 }
 
@@ -97,4 +105,5 @@ export async function getRepetitionSessionsLatest(
 
 export async function deleteRepetitionSession(id: number): Promise<void> {
   await db.repetitionSessions.delete(id);
+  void syncRepetitionSessionsMirrorToLocalStorage();
 }

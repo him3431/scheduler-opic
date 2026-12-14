@@ -25,7 +25,10 @@ import type {
   SentencePatternCategory,
 } from '../types/opic';
 import { recordDailyWarmupPattern } from '../utils/dailyMissionProgress';
-import { mirrorLocalKeyToIndexedDb } from '../utils/persistenceGuard';
+import {
+  STORAGE_HYDRATED_EVENT,
+  mirrorLocalKeyToIndexedDb,
+} from '../utils/persistenceGuard';
 
 type SubTab = 'words' | 'patterns';
 type StudyMode = 'list' | 'flashcard';
@@ -145,6 +148,17 @@ export function FoundationsView({ initialSubTab = 'words' }: FoundationsViewProp
   const [memorizedPatternIds, setMemorizedPatternIds] = useState<Set<string>>(
     () => loadIdSet(MEMORIZED_PATTERNS_KEY),
   );
+
+  useEffect(() => {
+    const handleHydrated = () => {
+      setMemorizedWordIds(loadIdSet(MEMORIZED_WORDS_KEY));
+      setMemorizedPatternIds(loadIdSet(MEMORIZED_PATTERNS_KEY));
+    };
+    window.addEventListener(STORAGE_HYDRATED_EVENT, handleHydrated);
+    return () => {
+      window.removeEventListener(STORAGE_HYDRATED_EVENT, handleHydrated);
+    };
+  }, []);
 
   // 플래시카드 상태
   const [cardIndex, setCardIndex] = useState<number>(0);

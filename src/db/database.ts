@@ -42,6 +42,11 @@ export class OpicTrainerDatabase extends Dexie {
         '++id, topicId, questionId, strategy, sourceMode, createdAt',
       repetitionSessions: '++id, questionId, topicId, createdAt',
     });
+
+    // PWA 업데이트나 다중 탭에서 스키마 업그레이드가 블로킹되지 않도록 기존 연결을 안전하게 닫음
+    this.on('versionchange', () => {
+      this.close();
+    });
   }
 }
 

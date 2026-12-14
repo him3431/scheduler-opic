@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Bookmark, Repeat, Timer } from 'lucide-react';
 import { getParaphraseChunksLatest } from '../db/paraphraseRepository';
+import { STORAGE_HYDRATED_EVENT } from '../utils/persistenceGuard';
 import { ChunkVault } from './paraphrase/ChunkVault';
 import { ParaphraseDrill } from './paraphrase/ParaphraseDrill';
 import { RepetitionLoop } from './paraphrase/RepetitionLoop';
@@ -19,6 +20,16 @@ export function ParaphraseView() {
         // 무시
       });
   }, [vaultRefreshSignal]);
+
+  useEffect(() => {
+    const handleHydrated = () => {
+      setVaultRefreshSignal((n) => n + 1);
+    };
+    window.addEventListener(STORAGE_HYDRATED_EVENT, handleHydrated);
+    return () => {
+      window.removeEventListener(STORAGE_HYDRATED_EVENT, handleHydrated);
+    };
+  }, []);
 
   const handleDataSaved = () => {
     setVaultRefreshSignal((n) => n + 1);

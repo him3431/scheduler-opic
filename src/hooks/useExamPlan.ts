@@ -1,11 +1,14 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { EstimatedOpicLevel, ExamPlanSettings } from '../types/opic';
 import {
   addDaysYmd,
   createDefaultExamPlan,
   diffDaysYmd,
 } from '../utils/roadmapEngine';
-import { mirrorLocalKeyToIndexedDb } from '../utils/persistenceGuard';
+import {
+  STORAGE_HYDRATED_EVENT,
+  mirrorLocalKeyToIndexedDb,
+} from '../utils/persistenceGuard';
 
 export const EXAM_PLAN_STORAGE_KEY = 'opic-al-trainer-exam-plan-v1';
 export const MEMORIZED_WORDS_STORAGE_KEY = 'opic-al-trainer-memorized-words-v1';
@@ -73,11 +76,8 @@ export function loadExamPlanFromStorage(): ExamPlanSettings {
   try {
     const raw = window.localStorage.getItem(EXAM_PLAN_STORAGE_KEY);
     if (!raw) {
-      const initial = createDefaultExamPlan();
-      const serialized = JSON.stringify(initial);
-      window.localStorage.setItem(EXAM_PLAN_STORAGE_KEY, serialized);
-      void mirrorLocalKeyToIndexedDb(EXAM_PLAN_STORAGE_KEY, serialized);
-      return initial;
+      // 초기 마운트 시 기본값으로 기존 IndexedDB/Cache 백업을 덮어쓰지 않도록 메모리 기본값만 반환
+      return createDefaultExamPlan();
     }
     return sanitizeExamPlan(JSON.parse(raw));
   } catch {
@@ -133,6 +133,17 @@ export function useExamPlan() {
 
   const reloadPlan = useCallback(() => {
     setPlan(loadExamPlanFromStorage());
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleHydrated = () => {
+      setPlan(loadExamPlanFromStorage());
+    };
+    window.addEventListener(STORAGE_HYDRATED_EVENT, handleHydrated);
+    return () => {
+      window.removeEventListener(STORAGE_HYDRATED_EVENT, handleHydrated);
+    };
   }, []);
 
   return {

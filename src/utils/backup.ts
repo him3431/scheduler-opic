@@ -29,6 +29,8 @@ import {
 } from './dailyMissionProgress';
 import {
   mirrorAllLocalStateToIndexedDb,
+  syncParaphraseChunksMirrorToLocalStorage,
+  syncRepetitionSessionsMirrorToLocalStorage,
   syncSessionsMirrorToLocalStorage,
 } from './persistenceGuard';
 
@@ -495,6 +497,8 @@ export async function importSessionsFromJson(
   }
 
   await syncSessionsMirrorToLocalStorage();
+  await syncParaphraseChunksMirrorToLocalStorage();
+  await syncRepetitionSessionsMirrorToLocalStorage();
   await mirrorAllLocalStateToIndexedDb();
 
   return {

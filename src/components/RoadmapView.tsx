@@ -43,6 +43,7 @@ import {
   setDailyMissionManualOverride,
   type DailyMissionProgress,
 } from '../utils/dailyMissionProgress';
+import { STORAGE_HYDRATED_EVENT } from '../utils/persistenceGuard';
 
 export interface RoadmapViewProps {
   onNavigateAction: (action: DailyMissionAction) => void;
@@ -114,10 +115,15 @@ export function RoadmapView({ onNavigateAction }: RoadmapViewProps) {
         void refreshData();
       }
     };
+    const handleHydrated = () => {
+      void refreshData();
+    };
     window.addEventListener('focus', handleVisibilityOrFocus);
+    window.addEventListener(STORAGE_HYDRATED_EVENT, handleHydrated);
     document.addEventListener('visibilitychange', handleVisibilityOrFocus);
     return () => {
       window.removeEventListener('focus', handleVisibilityOrFocus);
+      window.removeEventListener(STORAGE_HYDRATED_EVENT, handleHydrated);
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
     };
   }, [refreshData]);

@@ -30,6 +30,7 @@ import {
   importSessionsFromJson,
 } from '../utils/backup';
 import { markDailyReviewCompleted } from '../utils/dailyMissionProgress';
+import { STORAGE_HYDRATED_EVENT } from '../utils/persistenceGuard';
 
 const TOPIC_MAP = new Map(SEED_TOPICS.map((topic) => [topic.id, topic]));
 const QUESTION_MAP = new Map(SEED_QUESTIONS.map((q) => [q.id, q]));
@@ -144,6 +145,16 @@ export function HistoryView() {
       setIsLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    const handleHydrated = () => {
+      void loadSessions();
+    };
+    window.addEventListener(STORAGE_HYDRATED_EVENT, handleHydrated);
+    return () => {
+      window.removeEventListener(STORAGE_HYDRATED_EVENT, handleHydrated);
+    };
+  }, [loadSessions]);
 
   useEffect(() => {
     let active = true;

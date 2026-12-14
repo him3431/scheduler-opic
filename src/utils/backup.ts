@@ -1,4 +1,8 @@
 import { db } from '../db/database';
+import {
+  getParaphraseChunksLatest,
+  getRepetitionSessionsLatest,
+} from '../db/paraphraseRepository';
 import { getSessionsLatest } from '../db/sessionRepository';
 import {
   EXAM_PLAN_STORAGE_KEY,
@@ -12,6 +16,12 @@ import type {
   PracticeSession,
   QuestionType,
 } from '../types/opic';
+import type {
+  ParaphraseChunk,
+  ParaphraseStrategy,
+  RepetitionSession,
+  StuckPhraseReframe,
+} from '../types/paraphrase';
 import {
   loadDailyMissionProgress,
   saveDailyMissionProgress,
@@ -38,8 +48,33 @@ export interface ExportedPracticeSession {
   blindListening?: boolean;
 }
 
+export interface ExportedParaphraseChunk {
+  koreanExpression: string;
+  englishParaphrase: string;
+  strategy: ParaphraseStrategy;
+  topicId?: string;
+  questionId?: string;
+  sourceMode: 'drill_30s' | 'repeat_4x';
+  createdAt: number;
+  reviewCount: number;
+  lastReviewedAt?: number;
+}
+
+export interface ExportedRepetitionSession {
+  questionId: string;
+  topicId: string;
+  stuckPhrases: StuckPhraseReframe[];
+  rounds: Array<{
+    roundNumber: 1 | 2 | 3 | 4;
+    durationSec: number;
+    fluencyScore?: number;
+  }>;
+  memo?: string;
+  createdAt: number;
+}
+
 export interface PracticeBackupPayload {
-  version: 2;
+  version: 3;
   app: 'opic-al-trainer';
   exportedAt: string;
   examPlan: ExamPlanSettings;
@@ -47,6 +82,8 @@ export interface PracticeBackupPayload {
   memorizedPatternIds: string[];
   dailyMissionProgress?: DailyMissionProgress;
   sessions: ExportedPracticeSession[];
+  paraphraseChunks?: ExportedParaphraseChunk[];
+  repetitionSessions?: ExportedRepetitionSession[];
 }
 
 export interface ImportBackupResult {
@@ -110,13 +147,50 @@ function buildDedupeKey(session: {
   return `${session.createdAt}:${session.questionId}:${session.durationSec}`;
 }
 
+function toExportedParaphraseChunk(
+  chunk: ParaphraseChunk,
+): ExportedParaphraseChunk {
+  return {
+    koreanExpression: chunk.koreanExpression,
+    englishParaphrase: chunk.englishParaphrase,
+    strategy: chunk.strategy,
+    topicId: chunk.topicId,
+    questionId: chunk.questionId,
+    sourceMode: chunk.sourceMode,
+    createdAt: chunk.createdAt,
+    reviewCount: chunk.reviewCount,
+    lastReviewedAt: chunk.lastReviewedAt,
+  };
+}
+
+function toExportedRepetitionSession(
+  session: RepetitionSession,
+): ExportedRepetitionSession {
+  return {
+    questionId: session.questionId,
+    topicId: session.topicId,
+    stuckPhrases: session.stuckPhrases.map((p) => ({ ...p })),
+    rounds: session.rounds.map((r) => ({
+      roundNumber: r.roundNumber,
+      durationSec: r.durationSec,
+      fluencyScore: r.fluencyScore,
+    })),
+    memo: session.memo,
+    createdAt: session.createdAt,
+  };
+}
+
 /**
- * 오디오 Blob을 제외한 시험 일정, 암기 기록, 모든 학습 세션 메타데이터를 JSON 파일로 다운로드합니다.
+ * 오디오 Blob을 제외한 시험 일정, 암기 기록, 모든 학습 세션 및 우회 말하기 메타데이터를 JSON 파일로 다운로드합니다.
  */
 export async function exportSessionsToJson(): Promise<number> {
-  const sessions = await getSessionsLatest();
+  const [sessions, paraphraseChunks, repetitionSessions] = await Promise.all([
+    getSessionsLatest(),
+    getParaphraseChunksLatest(),
+    getRepetitionSessionsLatest(),
+  ]);
   const payload: PracticeBackupPayload = {
-    version: 2,
+    version: 3,
     app: 'opic-al-trainer',
     exportedAt: new Date().toISOString(),
     examPlan: loadExamPlanFromStorage(),
@@ -124,6 +198,8 @@ export async function exportSessionsToJson(): Promise<number> {
     memorizedPatternIds: readStoredIds(MEMORIZED_PATTERNS_STORAGE_KEY),
     dailyMissionProgress: loadDailyMissionProgress(),
     sessions: sessions.map(toExportedSession),
+    paraphraseChunks: paraphraseChunks.map(toExportedParaphraseChunk),
+    repetitionSessions: repetitionSessions.map(toExportedRepetitionSession),
   };
 
   const json = JSON.stringify(payload, null, 2);
@@ -290,6 +366,132 @@ export async function importSessionsFromJson(
 
   if (toInsert.length > 0) {
     await db.sessions.bulkAdd(toInsert);
+  }
+
+  // v3 확장: paraphraseChunks 복원 (v1/v2 백업에서는 생략 가능)
+  if (Array.isArray(record.paraphraseChunks)) {
+    const existingChunks = await db.paraphraseChunks.toArray();
+    const existingChunkKeys = new Set(
+      existingChunks.map((c) => `${c.createdAt}:${c.koreanExpression}`),
+    );
+    const chunksToInsert: Omit<ParaphraseChunk, 'id'>[] = [];
+    for (const item of record.paraphraseChunks) {
+      if (typeof item !== 'object' || item === null) continue;
+      const row = item as Record<string, unknown>;
+      const koreanExpression =
+        typeof row.koreanExpression === 'string'
+          ? row.koreanExpression.trim()
+          : '';
+      const englishParaphrase =
+        typeof row.englishParaphrase === 'string'
+          ? row.englishParaphrase.trim()
+          : '';
+      if (!koreanExpression || !englishParaphrase) continue;
+      const createdAt =
+        typeof row.createdAt === 'number' && Number.isFinite(row.createdAt)
+          ? row.createdAt
+          : Date.now();
+      const dedupeKey = `${createdAt}:${koreanExpression}`;
+      if (existingChunkKeys.has(dedupeKey)) continue;
+      existingChunkKeys.add(dedupeKey);
+      chunksToInsert.push({
+        koreanExpression,
+        englishParaphrase,
+        strategy:
+          row.strategy === 'action_scene' ? 'action_scene' : 'emotion_reason',
+        topicId: typeof row.topicId === 'string' ? row.topicId : undefined,
+        questionId:
+          typeof row.questionId === 'string' ? row.questionId : undefined,
+        sourceMode:
+          row.sourceMode === 'repeat_4x' ? 'repeat_4x' : 'drill_30s',
+        createdAt,
+        reviewCount:
+          typeof row.reviewCount === 'number' && Number.isFinite(row.reviewCount)
+            ? Math.max(0, Math.round(row.reviewCount))
+            : 0,
+        lastReviewedAt:
+          typeof row.lastReviewedAt === 'number' &&
+          Number.isFinite(row.lastReviewedAt)
+            ? row.lastReviewedAt
+            : undefined,
+      });
+    }
+    if (chunksToInsert.length > 0) {
+      await db.paraphraseChunks.bulkAdd(chunksToInsert);
+    }
+  }
+
+  // v3 확장: repetitionSessions 복원 (v1/v2 백업에서는 생략 가능)
+  if (Array.isArray(record.repetitionSessions)) {
+    const existingRep = await db.repetitionSessions.toArray();
+    const existingRepKeys = new Set(
+      existingRep.map((r) => `${r.createdAt}:${r.questionId}`),
+    );
+    const repsToInsert: Omit<RepetitionSession, 'id'>[] = [];
+    for (const item of record.repetitionSessions) {
+      if (typeof item !== 'object' || item === null) continue;
+      const row = item as Record<string, unknown>;
+      const questionId =
+        typeof row.questionId === 'string' ? row.questionId : '';
+      const topicId = typeof row.topicId === 'string' ? row.topicId : '';
+      if (!questionId || !topicId) continue;
+      const createdAt =
+        typeof row.createdAt === 'number' && Number.isFinite(row.createdAt)
+          ? row.createdAt
+          : Date.now();
+      const dedupeKey = `${createdAt}:${questionId}`;
+      if (existingRepKeys.has(dedupeKey)) continue;
+      existingRepKeys.add(dedupeKey);
+
+      const rawStuck = Array.isArray(row.stuckPhrases) ? row.stuckPhrases : [];
+      const stuckPhrases: StuckPhraseReframe[] = rawStuck
+        .filter(
+          (p): p is Record<string, unknown> =>
+            typeof p === 'object' && p !== null,
+        )
+        .map((p) => ({
+          korean: typeof p.korean === 'string' ? p.korean : '',
+          englishReframe:
+            typeof p.englishReframe === 'string' ? p.englishReframe : '',
+          strategy:
+            p.strategy === 'action_scene'
+              ? ('action_scene' as const)
+              : ('emotion_reason' as const),
+        }))
+        .filter((p) => p.korean && p.englishReframe);
+
+      const rawRounds = Array.isArray(row.rounds) ? row.rounds : [];
+      const rounds = rawRounds
+        .filter(
+          (r): r is Record<string, unknown> =>
+            typeof r === 'object' && r !== null,
+        )
+        .map((r) => ({
+          roundNumber: (r.roundNumber === 2 ||
+          r.roundNumber === 3 ||
+          r.roundNumber === 4
+            ? r.roundNumber
+            : 1) as 1 | 2 | 3 | 4,
+          durationSec:
+            typeof r.durationSec === 'number' && Number.isFinite(r.durationSec)
+              ? Math.max(0, Math.round(r.durationSec))
+              : 0,
+          fluencyScore:
+            typeof r.fluencyScore === 'number' ? r.fluencyScore : undefined,
+        }));
+
+      repsToInsert.push({
+        questionId,
+        topicId,
+        stuckPhrases,
+        rounds,
+        memo: typeof row.memo === 'string' ? row.memo : undefined,
+        createdAt,
+      });
+    }
+    if (repsToInsert.length > 0) {
+      await db.repetitionSessions.bulkAdd(repsToInsert);
+    }
   }
 
   await syncSessionsMirrorToLocalStorage();

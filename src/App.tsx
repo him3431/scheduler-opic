@@ -6,16 +6,24 @@ import {
   History,
   Mic,
   Moon,
+  Repeat,
   Sun,
 } from 'lucide-react';
 import { FoundationsView } from './components/FoundationsView';
 import { HistoryView } from './components/HistoryView';
+import { ParaphraseView } from './components/ParaphraseView';
 import { PracticeStage } from './components/PracticeStage';
 import { RoadmapView } from './components/RoadmapView';
 import { VocabView } from './components/VocabView';
 import type { DailyMissionAction, PracticePreset } from './types/opic';
 
-type TabId = 'roadmap' | 'practice' | 'foundations' | 'vocab' | 'history';
+type TabId =
+  | 'roadmap'
+  | 'practice'
+  | 'paraphrase'
+  | 'foundations'
+  | 'vocab'
+  | 'history';
 type ThemeMode = 'dark' | 'light';
 
 const THEME_STORAGE_KEY = 'opic-al-trainer-theme';
@@ -40,6 +48,13 @@ const NAV_TABS: {
     shortKo: '훈련',
     labelEn: 'Practice',
     icon: Mic,
+  },
+  {
+    id: 'paraphrase',
+    labelKo: '우회 말하기',
+    shortKo: '우회',
+    labelEn: 'Paraphrase',
+    icon: Repeat,
   },
   {
     id: 'foundations',
@@ -208,6 +223,7 @@ function App() {
           <RoadmapView onNavigateAction={handleNavigateAction} />
         )}
         {activeTab === 'practice' && <PracticeStage preset={practicePreset} />}
+        {activeTab === 'paraphrase' && <ParaphraseView />}
         {activeTab === 'foundations' && (
           <FoundationsView initialSubTab={foundationsSubTab} />
         )}
@@ -220,7 +236,7 @@ function App() {
         aria-label="모바일 하단 메뉴"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200/90 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md dark:border-slate-800/90 dark:bg-slate-950/95 md:hidden"
       >
-        <div className="mx-auto grid max-w-lg grid-cols-5 px-1.5 py-1.5">
+        <div className="mx-auto grid max-w-lg grid-cols-6 px-1 py-1.5">
           {NAV_TABS.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -233,14 +249,14 @@ function App() {
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
                 aria-current={isActive ? 'page' : undefined}
-                className={`flex flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-semibold transition active:scale-[0.96] ${
+                className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold transition active:scale-[0.96] ${
                   isActive
                     ? 'text-indigo-600 dark:text-indigo-400'
                     : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
                 <span
-                  className={`flex h-7 w-11 items-center justify-center rounded-full transition ${
+                  className={`flex h-7 w-9 items-center justify-center rounded-full transition ${
                     isActive
                       ? 'bg-indigo-100/90 dark:bg-indigo-950/80'
                       : 'bg-transparent'

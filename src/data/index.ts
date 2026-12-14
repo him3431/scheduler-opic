@@ -15,6 +15,7 @@ import rawSkeletonTemplates from './seedSkeletonTemplates.json';
 import rawTopicsData from './seedTopics.json';
 
 export { CORE_SENTENCE_PATTERNS_100 } from './coreSentencePatterns100';
+export { KOREAN_PROMPT_CARDS } from './koreanPrompts';
 
 const typedTopicsData = rawTopicsData as SeedTopicsData;
 

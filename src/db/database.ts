@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { PracticeSession } from '../types/opic';
+import type { ParaphraseChunk, RepetitionSession } from '../types/paraphrase';
 
 export interface PersistedAppStateRecord {
   key: string;
@@ -10,6 +11,8 @@ export interface PersistedAppStateRecord {
 export class OpicTrainerDatabase extends Dexie {
   sessions!: EntityTable<PracticeSession, 'id'>;
   appState!: EntityTable<PersistedAppStateRecord, 'key'>;
+  paraphraseChunks!: EntityTable<ParaphraseChunk, 'id'>;
+  repetitionSessions!: EntityTable<RepetitionSession, 'id'>;
 
   constructor(dbName = 'OpicALTrainerDB') {
     super(dbName);
@@ -28,6 +31,16 @@ export class OpicTrainerDatabase extends Dexie {
       sessions:
         '++id, questionId, topicId, questionType, createdAt, selfCheckPassed',
       appState: 'key, updatedAt',
+    });
+
+    // v4: 우회 말하기 Chunk 저장소 및 4회 반복 훈련 세션 테이블 추가 (기존 sessions, appState 유지)
+    this.version(4).stores({
+      sessions:
+        '++id, questionId, topicId, questionType, createdAt, selfCheckPassed',
+      appState: 'key, updatedAt',
+      paraphraseChunks:
+        '++id, topicId, questionId, strategy, sourceMode, createdAt',
+      repetitionSessions: '++id, questionId, topicId, createdAt',
     });
   }
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookMarked,
   Check,
@@ -10,6 +10,7 @@ import {
   GraduationCap,
   Layers,
   List,
+  RotateCcw,
   RotateCw,
   Search,
   Shuffle,
@@ -33,6 +34,7 @@ import {
 type SubTab = 'words' | 'patterns';
 type StudyMode = 'list' | 'flashcard';
 type RecallMaskMode = 'show_all' | 'hide_en' | 'hide_ko';
+type MemorizedFilter = 'all' | 'unmemorized' | 'memorized';
 
 const MEMORIZED_WORDS_KEY = 'opic-al-trainer-memorized-words-v1';
 const MEMORIZED_PATTERNS_KEY = 'opic-al-trainer-memorized-patterns-v1';
@@ -121,8 +123,8 @@ export function FoundationsView({ initialSubTab = 'words' }: FoundationsViewProp
     'ALL',
   );
   const [wordSearch, setWordSearch] = useState<string>('');
-  const [onlyUnmemorizedWords, setOnlyUnmemorizedWords] =
-    useState<boolean>(false);
+  const [wordMemorizedFilter, setWordMemorizedFilter] =
+    useState<MemorizedFilter>('all');
   const [wordPage, setWordPage] = useState<number>(1);
   const [revealedWordIds, setRevealedWordIds] = useState<Set<string>>(
     () => new Set(),
@@ -135,8 +137,8 @@ export function FoundationsView({ initialSubTab = 'words' }: FoundationsViewProp
   const [patternSearch, setPatternSearch] = useState<string>('');
   const [onlyOpicRecommended, setOnlyOpicRecommended] =
     useState<boolean>(false);
-  const [onlyUnmemorizedPatterns, setOnlyUnmemorizedPatterns] =
-    useState<boolean>(false);
+  const [patternMemorizedFilter, setPatternMemorizedFilter] =
+    useState<MemorizedFilter>('all');
   const [revealedPatternIds, setRevealedPatternIds] = useState<Set<string>>(
     () => new Set(),
   );
@@ -148,6 +150,8 @@ export function FoundationsView({ initialSubTab = 'words' }: FoundationsViewProp
   const [memorizedPatternIds, setMemorizedPatternIds] = useState<Set<string>>(
     () => loadIdSet(MEMORIZED_PATTERNS_KEY),
   );
+  const wordsDirtyRef = useRef(false);
+  const patternsDirtyRef = useRef(false);
 
   useEffect(() => {
     const handleHydrated = () => {
@@ -169,10 +173,14 @@ export function FoundationsView({ initialSubTab = 'words' }: FoundationsViewProp
     typeof window !== 'undefined' && 'speechSynthesis' in window;
 
   useEffect(() => {
+    if (!wordsDirtyRef.current) return;
+    wordsDirtyRef.current = false;
     saveIdSet(MEMORIZED_WORDS_KEY, memorizedWordIds);
   }, [memorizedWordIds]);
 
   useEffect(() => {
+    if (!patternsDirtyRef.current) return;
+    patternsDirtyRef.current = false;
     saveIdSet(MEMORIZED_PATTERNS_KEY, memorizedPatternIds);
   }, [memorizedPatternIds]);
 
@@ -185,6 +193,7 @@ export function FoundationsView({ initialSubTab = 'words' }: FoundationsViewProp
   }, []);
 
   const toggleMemorizedWord = useCallback((id: string) => {
+    wordsDirtyRef.current = true;
     setMemorizedWordIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) {
@@ -198,6 +207,7 @@ export function FoundationsView({ initialSubTab = 'words' }: FoundationsViewProp
   }, []);
 
   const toggleMemorizedPattern = useCallback((id: string) => {
+    patternsDirtyRef.current = true;
     setMemorizedPatternIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) {
@@ -243,7 +253,11 @@ export function FoundationsView({ initialSubTab = 'words' }: FoundationsViewProp
       if (wordCategory !== 'ALL' && item.category !== wordCategory) {
         return false;
       }
-      if (onlyUnmemorizedWords && memorizedWordIds.has(item.id)) {
+      const isMemorized = memorizedWordIds.has(item.id);
+      if (wordMemorizedFilter === 'unmemorized' && isMemorized) {
+        return false;
+      }
+      if (wordMemorizedFilter === 'memorized' && !isMemorized) {
         return false;
       }
       if (q) {
@@ -255,7 +269,7 @@ export function FoundationsView({ initialSubTab = 'words' }: FoundationsViewProp
       }
       return true;
     });
-  }, [wordCategory, wordSearch, onlyUnmemorizedWords, memorizedWordIds]);
+  }, [wordCategory, wordSearch, wordMemorizedFilter, memorizedWordIds]);
 
   // 필터된 문장 구조 목록
   const filteredPatterns = useMemo<readonly SentencePattern[]>(() => {
@@ -267,7 +281,11 @@ export function FoundationsView({ initialSubTab = 'words' }: FoundationsViewProp
       if (onlyOpicRecommended && !item.opicRecommended) {
         return false;
       }
-      if (onlyUnmemorizedPatterns && memorizedPatternIds.has(item.id)) {
+      const isMemorized = memorizedPatternIds.has(item.id);
+      if (patternMemorizedFilter === 'unmemorized' && isMemorized) {
+        return false;
+      }
+      if (patternMemorizedFilter === 'memorized' && !isMemorized) {
         return false;
       }
       if (q) {
@@ -284,7 +302,7 @@ export function FoundationsView({ initialSubTab = 'words' }: FoundationsViewProp
     patternCategory,
     patternSearch,
     onlyOpicRecommended,
-    onlyUnmemorizedPatterns,
+    patternMemorizedFilter,
     memorizedPatternIds,
   ]);
 
@@ -309,11 +327,11 @@ export function FoundationsView({ initialSubTab = 'words' }: FoundationsViewProp
     subTab,
     wordCategory,
     wordSearch,
-    onlyUnmemorizedWords,
+    wordMemorizedFilter,
     patternCategory,
     patternSearch,
     onlyOpicRecommended,
-    onlyUnmemorizedPatterns,
+    patternMemorizedFilter,
   ]);
 
   const activeDeckLength =
@@ -519,23 +537,42 @@ export function FoundationsView({ initialSubTab = 'words' }: FoundationsViewProp
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={() =>
-                subTab === 'words'
-                  ? setOnlyUnmemorizedWords((prev) => !prev)
-                  : setOnlyUnmemorizedPatterns((prev) => !prev)
-              }
-              className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
-                (subTab === 'words'
-                  ? onlyUnmemorizedWords
-                  : onlyUnmemorizedPatterns)
-                  ? 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
-                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
-              }`}
+            <div
+              role="group"
+              aria-label="암기 상태 필터"
+              className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-800 dark:bg-slate-950"
             >
-              미암기만 보기
-            </button>
+              {(
+                [
+                  { id: 'all', label: '전체' },
+                  { id: 'unmemorized', label: '미암기' },
+                  { id: 'memorized', label: '암기 완료' },
+                ] as const
+              ).map((opt) => {
+                const active =
+                  (subTab === 'words'
+                    ? wordMemorizedFilter
+                    : patternMemorizedFilter) === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() =>
+                      subTab === 'words'
+                        ? setWordMemorizedFilter(opt.id)
+                        : setPatternMemorizedFilter(opt.id)
+                    }
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                      active
+                        ? 'bg-white text-indigo-600 shadow-2xs dark:bg-slate-800 dark:text-indigo-300'
+                        : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
 
             {studyMode === 'list' && (
               <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-800 dark:bg-slate-950">
@@ -652,10 +689,22 @@ export function FoundationsView({ initialSubTab = 'words' }: FoundationsViewProp
                       </span>
                     </div>
                     {memorizedWordIds.has(currentFlashWord.id) && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300">
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        암기 완료
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          toggleMemorizedWord(currentFlashWord.id);
+                          if (wordMemorizedFilter === 'memorized') {
+                            setIsCardFlipped(false);
+                          }
+                        }}
+                        title="클릭하여 암기 해제"
+                        className="group inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 transition hover:bg-rose-100 hover:text-rose-700 dark:bg-emerald-950/70 dark:text-emerald-300 dark:hover:bg-rose-950/70 dark:hover:text-rose-300"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5 group-hover:hidden" />
+                        <RotateCcw className="hidden h-3.5 w-3.5 group-hover:inline-block" />
+                        <span className="group-hover:hidden">암기 완료</span>
+                        <span className="hidden group-hover:inline">암기 해제</span>
+                      </button>
                     )}
                   </div>
 
@@ -726,19 +775,37 @@ export function FoundationsView({ initialSubTab = 'words' }: FoundationsViewProp
                     </button>
 
                     <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (!memorizedWordIds.has(currentFlashWord.id)) {
+                      {memorizedWordIds.has(currentFlashWord.id) ? (
+                        <button
+                          type="button"
+                          onClick={() => {
                             toggleMemorizedWord(currentFlashWord.id);
-                          }
-                          handleNextCard();
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500"
-                      >
-                        <Check className="h-4 w-4" />
-                        외웠어요 · 다음
-                      </button>
+                            if (wordMemorizedFilter === 'memorized') {
+                              setIsCardFlipped(false);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-rose-900/60"
+                        >
+                          <RotateCcw className="h-4 w-4" />
+                          암기 해제
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            toggleMemorizedWord(currentFlashWord.id);
+                            if (wordMemorizedFilter === 'unmemorized') {
+                              setIsCardFlipped(false);
+                            } else {
+                              handleNextCard();
+                            }
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500"
+                        >
+                          <Check className="h-4 w-4" />
+                          외웠어요 · 다음
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={handleNextCard}
@@ -768,10 +835,22 @@ export function FoundationsView({ initialSubTab = 'words' }: FoundationsViewProp
                       )}
                     </div>
                     {memorizedPatternIds.has(currentFlashPattern.id) && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300">
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        암기 완료
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          toggleMemorizedPattern(currentFlashPattern.id);
+                          if (patternMemorizedFilter === 'memorized') {
+                            setIsCardFlipped(false);
+                          }
+                        }}
+                        title="클릭하여 암기 해제"
+                        className="group inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 transition hover:bg-rose-100 hover:text-rose-700 dark:bg-emerald-950/70 dark:text-emerald-300 dark:hover:bg-rose-950/70 dark:hover:text-rose-300"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5 group-hover:hidden" />
+                        <RotateCcw className="hidden h-3.5 w-3.5 group-hover:inline-block" />
+                        <span className="group-hover:hidden">암기 완료</span>
+                        <span className="hidden group-hover:inline">암기 해제</span>
+                      </button>
                     )}
                   </div>
 
@@ -837,19 +916,37 @@ export function FoundationsView({ initialSubTab = 'words' }: FoundationsViewProp
                     </button>
 
                     <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (!memorizedPatternIds.has(currentFlashPattern.id)) {
+                      {memorizedPatternIds.has(currentFlashPattern.id) ? (
+                        <button
+                          type="button"
+                          onClick={() => {
                             toggleMemorizedPattern(currentFlashPattern.id);
-                          }
-                          handleNextCard();
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500"
-                      >
-                        <Check className="h-4 w-4" />
-                        외웠어요 · 다음
-                      </button>
+                            if (patternMemorizedFilter === 'memorized') {
+                              setIsCardFlipped(false);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-rose-900/60"
+                        >
+                          <RotateCcw className="h-4 w-4" />
+                          암기 해제
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            toggleMemorizedPattern(currentFlashPattern.id);
+                            if (patternMemorizedFilter === 'unmemorized') {
+                              setIsCardFlipped(false);
+                            } else {
+                              handleNextCard();
+                            }
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500"
+                        >
+                          <Check className="h-4 w-4" />
+                          외웠어요 · 다음
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={handleNextCard}
@@ -987,15 +1084,27 @@ export function FoundationsView({ initialSubTab = 'words' }: FoundationsViewProp
                           type="button"
                           onClick={() => toggleMemorizedWord(item.id)}
                           aria-pressed={isMemorized}
-                          title={isMemorized ? '암기 해제' : '암기 완료 체크'}
-                          className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition ${
+                          aria-label={isMemorized ? `${item.word} 암기 해제` : `${item.word} 암기 완료 체크`}
+                          title={isMemorized ? '클릭하여 암기 해제' : '암기 완료 체크'}
+                          className={`group inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition ${
                             isMemorized
-                              ? 'border-emerald-500 bg-emerald-600 text-white'
+                              ? 'border-emerald-500 bg-emerald-600 text-white hover:border-rose-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:border-rose-700 dark:hover:bg-rose-950/60 dark:hover:text-rose-300'
                               : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
                           }`}
                         >
-                          <Check className="h-3.5 w-3.5" />
-                          <span>{isMemorized ? '완료' : '암기'}</span>
+                          {isMemorized ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 group-hover:hidden" />
+                              <RotateCcw className="hidden h-3.5 w-3.5 group-hover:inline-block" />
+                              <span className="group-hover:hidden">완료</span>
+                              <span className="hidden group-hover:inline">해제</span>
+                            </>
+                          ) : (
+                            <>
+                              <Check className="h-3.5 w-3.5" />
+                              <span>암기</span>
+                            </>
+                          )}
                         </button>
                       </div>
                     </div>
@@ -1107,14 +1216,27 @@ export function FoundationsView({ initialSubTab = 'words' }: FoundationsViewProp
                           type="button"
                           onClick={() => toggleMemorizedPattern(item.id)}
                           aria-pressed={isMemorized}
-                          className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                          aria-label={isMemorized ? `${item.pattern} 암기 해제` : `${item.pattern} 암기 완료 체크`}
+                          title={isMemorized ? '클릭하여 암기 해제' : '암기 완료 체크'}
+                          className={`group inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
                             isMemorized
-                              ? 'border-emerald-500 bg-emerald-600 text-white'
+                              ? 'border-emerald-500 bg-emerald-600 text-white hover:border-rose-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:border-rose-700 dark:hover:bg-rose-950/60 dark:hover:text-rose-300'
                               : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
                           }`}
                         >
-                          <Check className="h-3.5 w-3.5" />
-                          <span>{isMemorized ? '완료' : '암기'}</span>
+                          {isMemorized ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 group-hover:hidden" />
+                              <RotateCcw className="hidden h-3.5 w-3.5 group-hover:inline-block" />
+                              <span className="group-hover:hidden">완료</span>
+                              <span className="hidden group-hover:inline">해제</span>
+                            </>
+                          ) : (
+                            <>
+                              <Check className="h-3.5 w-3.5" />
+                              <span>암기</span>
+                            </>
+                          )}
                         </button>
                       </div>
 

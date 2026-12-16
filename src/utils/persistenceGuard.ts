@@ -24,6 +24,7 @@ const EXAM_PLAN_KEY = 'opic-al-trainer-exam-plan-v1';
 const MEMORIZED_WORDS_KEY = 'opic-al-trainer-memorized-words-v1';
 const MEMORIZED_PATTERNS_KEY = 'opic-al-trainer-memorized-patterns-v1';
 const DAILY_MISSION_KEY = 'opic-al-trainer-daily-mission-progress-v1';
+const LOCAL_KEY_TIMESTAMPS_KEY = 'opic-al-trainer-local-key-timestamps-v1';
 
 const MIRRORED_LOCAL_STORAGE_KEYS = [
   EXAM_PLAN_KEY,
@@ -78,6 +79,7 @@ interface CacheSnapshotPayload {
   version: 1;
   savedAt: number;
   localKeys: Record<string, string>;
+  localKeyTimestamps?: Record<string, number>;
   sessions: MirroredSessionMetadata[];
   paraphraseChunks: MirroredParaphraseChunk[];
   repetitionSessions: MirroredRepetitionSession[];
@@ -103,6 +105,32 @@ function safeWriteLocal(key: string, value: string): void {
   } catch {
     // 저장 공간 제한 또는 private 모드에서는 조용히 무시
   }
+}
+
+function readLocalKeyTimestamps(): Record<string, number> {
+  const raw = safeReadLocal(LOCAL_KEY_TIMESTAMPS_KEY);
+  if (!raw) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return {};
+    }
+    const result: Record<string, number> = {};
+    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
+        result[k] = v;
+      }
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+function writeLocalKeyTimestamp(key: string, updatedAt: number): void {
+  const current = readLocalKeyTimestamps();
+  current[key] = updatedAt;
+  safeWriteLocal(LOCAL_KEY_TIMESTAMPS_KEY, JSON.stringify(current));
 }
 
 function toMirroredSession(session: PracticeSession): MirroredSessionMetadata {
@@ -360,11 +388,13 @@ export async function syncSnapshotToCacheStorage(): Promise<void> {
         localKeys[key] = raw;
       }
     }
+    const localKeyTimestamps = readLocalKeyTimestamps();
 
     const snapshot: CacheSnapshotPayload = {
       version: 1,
       savedAt: Date.now(),
       localKeys,
+      localKeyTimestamps,
       sessions: sessions.map(toMirroredSession),
       paraphraseChunks: chunks.map(toMirroredChunk),
       repetitionSessions: repetitions.map(toMirroredRepetition),
@@ -390,11 +420,14 @@ export async function mirrorLocalKeyToIndexedDb(
   valueJson: string,
 ): Promise<void> {
   if (typeof window === 'undefined') return;
+  const updatedAt = Date.now();
+  // 비동기 백업 완료 전 새로고침/종료되더라도 최신 변경(암기 해제 포함)이 우선되도록 동기 기록
+  writeLocalKeyTimestamp(storageKey, updatedAt);
   try {
     await db.appState.put({
       key: storageKey,
       valueJson,
-      updatedAt: Date.now(),
+      updatedAt,
     });
   } catch {
     // IndexedDB 미지원·제한 환경에서는 조용히 무시
@@ -482,22 +515,49 @@ export async function mirrorAllLocalStateToIndexedDb(): Promise<void> {
   void syncSnapshotToCacheStorage();
 }
 
-function mergeStringIdJsonCandidates(candidates: Array<string | null | undefined>): string | null {
-  const merged = new Set<string>();
-  let foundAny = false;
-  for (const raw of candidates) {
-    if (!raw) continue;
+interface TimestampedCandidate {
+  raw: string | null | undefined;
+  updatedAt: number;
+}
+
+function resolveStringIdJsonCandidates(
+  candidates: TimestampedCandidate[],
+): { value: string; updatedAt: number } | null {
+  const valid: Array<{ normalized: string; updatedAt: number }> = [];
+  for (const candidate of candidates) {
+    if (!candidate.raw) continue;
     try {
-      const parsed: unknown = JSON.parse(raw);
+      const parsed: unknown = JSON.parse(candidate.raw);
       if (isStringArray(parsed)) {
-        foundAny = true;
-        for (const id of parsed) merged.add(id);
+        const deduped = Array.from(new Set(parsed));
+        valid.push({
+          normalized: JSON.stringify(deduped),
+          updatedAt: candidate.updatedAt,
+        });
       }
     } catch {
       // 무시
     }
   }
-  return foundAny ? JSON.stringify(Array.from(merged)) : null;
+  if (valid.length === 0) return null;
+  if (valid.length === 1) {
+    return { value: valid[0].normalized, updatedAt: valid[0].updatedAt };
+  }
+
+  // 타임스탬프가 기록된 최신 쓰기를 우선 적용하여 의도적인 암기 해제가 구버전 백업으로 복원되지 않도록 보호
+  const maxUpdatedAt = Math.max(...valid.map((v) => v.updatedAt));
+  if (maxUpdatedAt > 0) {
+    const latest = valid.find((v) => v.updatedAt === maxUpdatedAt)!;
+    return { value: latest.normalized, updatedAt: latest.updatedAt };
+  }
+
+  // 레거시 데이터(타임스탬프 없음)는 기존 합집합 병합 유지
+  const merged = new Set<string>();
+  for (const item of valid) {
+    const parsed = JSON.parse(item.normalized) as string[];
+    for (const id of parsed) merged.add(id);
+  }
+  return { value: JSON.stringify(Array.from(merged)), updatedAt: 0 };
 }
 
 function mergeDailyProgressCandidates(
@@ -604,8 +664,10 @@ export async function hydratePersistedState(): Promise<void> {
       readCacheSnapshot(),
     ]);
 
-    const idbStateMap = new Map(storedStates.map((r) => [r.key, r.valueJson]));
+    const idbStateMap = new Map(storedStates.map((r) => [r.key, r]));
     const cacheKeys = cacheSnapshot?.localKeys ?? {};
+    const cacheKeyTimestamps = cacheSnapshot?.localKeyTimestamps ?? {};
+    const localKeyTimestamps = readLocalKeyTimestamps();
     const now = Date.now();
     const toMirrorToIdb: { key: string; valueJson: string; updatedAt: number }[] =
       [];
@@ -613,12 +675,27 @@ export async function hydratePersistedState(): Promise<void> {
     // 1. 설정·암기·일일 미션 키 3중 스마트 병합
     for (const key of MIRRORED_LOCAL_STORAGE_KEYS) {
       const localRaw = safeReadLocal(key);
-      const idbRaw = idbStateMap.get(key) ?? null;
+      const idbRecord = idbStateMap.get(key);
+      const idbRaw = idbRecord?.valueJson ?? null;
       const cacheRaw = cacheKeys[key] ?? null;
 
       let resolved: string | null = null;
+      let resolvedUpdatedAt = now;
       if (key === MEMORIZED_WORDS_KEY || key === MEMORIZED_PATTERNS_KEY) {
-        resolved = mergeStringIdJsonCandidates([localRaw, idbRaw, cacheRaw]);
+        const result = resolveStringIdJsonCandidates([
+          { raw: localRaw, updatedAt: localKeyTimestamps[key] ?? 0 },
+          { raw: idbRaw, updatedAt: idbRecord?.updatedAt ?? 0 },
+          {
+            raw: cacheRaw,
+            updatedAt:
+              cacheKeyTimestamps[key] ??
+              (cacheRaw !== null ? (cacheSnapshot?.savedAt ?? 0) : 0),
+          },
+        ]);
+        if (result) {
+          resolved = result.value;
+          resolvedUpdatedAt = result.updatedAt > 0 ? result.updatedAt : now;
+        }
       } else if (key === DAILY_MISSION_KEY) {
         resolved = mergeDailyProgressCandidates([localRaw, idbRaw, cacheRaw]);
       } else if (key === EXAM_PLAN_KEY) {
@@ -629,9 +706,16 @@ export async function hydratePersistedState(): Promise<void> {
       if (resolved !== null) {
         if (localRaw !== resolved) {
           safeWriteLocal(key, resolved);
+          if (key === MEMORIZED_WORDS_KEY || key === MEMORIZED_PATTERNS_KEY) {
+            writeLocalKeyTimestamp(key, resolvedUpdatedAt);
+          }
         }
         if (idbRaw !== resolved) {
-          toMirrorToIdb.push({ key, valueJson: resolved, updatedAt: now });
+          toMirrorToIdb.push({
+            key,
+            valueJson: resolved,
+            updatedAt: resolvedUpdatedAt,
+          });
         }
       }
     }
